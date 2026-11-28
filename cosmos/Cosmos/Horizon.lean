@@ -1,7 +1,7 @@
 /-
-The horizon count, the pixel and the nuclear scale (COSMOS_SPEC.md §3, T1 T2 T4), each conditional on the measured
+The horizon count, the pixel and the nuclear scale (T1 T2 T4), each conditional on the measured
 values in `Cosmos`. Physics enters only as the fields of that structure (tier B), never as an axiom. The sources and
-why each interval is what it is are in COSMOS_AUDIT.md.
+why each interval is what it is are in AUDIT.md.
 
 π enters only through Mathlib's `Real.two_le_pi` and `Real.pi_le_four`: the margins are wide enough that 2 ≤ π ≤ 4
 carries every bound here.

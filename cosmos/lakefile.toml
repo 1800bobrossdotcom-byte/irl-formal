@@ -1,8 +1,8 @@
 name = "cosmos"
 defaultTargets = ["Cosmos"]
 
-# Its own package, on Mathlib, so its declarations are counted apart from the Tetelestai library in formal/lean
-# (which uses Lean's core alone). COSMOS_SPEC.md says why.
+# Its own package, on Mathlib, so its declarations are counted apart from the Tetelestai library in ../lean
+# (which uses Lean's core alone), and that library keeps its own record and counts.
 [leanOptions]
 autoImplicit = false
 relaxedAutoImplicit = false

@@ -22,7 +22,7 @@ statements say what we claim. None of the mathematics is new.
 - **`cosmos/`**: Lean 4.35.0 on Mathlib v4.35.0, apart from `lean/`. The horizon count (between 10^122 and 10^123
   nats), the contents' share of it (under 10^-17), the mass at the Planck density (inside a ball of radius 10^-14 m),
   a capacity count (no encoding stores more messages than there are states), no still universe without a balanced
-  cosmological constant, and one moment fixing a deterministic history. Physics enters only as the fields of one
+  cosmological constant, and one moment fixing a reversible history. Physics enters only as the fields of one
   structure of measured values, each checked against its source. [`cosmos/README.md`](cosmos/README.md),
   [`cosmos/AUDIT.md`](cosmos/AUDIT.md), and the post that explains it, [`cosmos/ARTICLE.md`](cosmos/ARTICLE.md).
 - **`targets/`**: IRL's numbered open problems as Lean statements (`Targets.lean`), the solutions to IRL-001 to IRL-007

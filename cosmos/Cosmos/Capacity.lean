@@ -1,10 +1,10 @@
 /-
-T3, capacity (COSMOS_SPEC.md §3): a finite state space can't hold more distinguishable messages than it has states.
+T3, capacity: a finite state space can't hold more distinguishable messages than it has states.
 "Distinguishable" is an injective encoding, and the statement is for every encoding: nothing is assumed about how
 `enc` is computed, how fast, or by whom. Tier A, unconditional.
 
-The shape is the Tetelestai forgery bound's (formal/lean/Irl/Mac.lean): a count over a finite set, quantified over all
-functions. That is an analogy of proof shape. Neither theorem is derived from the other.
+The shape is the Tetelestai forgery bound's (`../lean/Irl/Mac.lean`, beside this package): a count over a finite set,
+quantified over all functions. That is an analogy of proof shape. Neither theorem is derived from the other.
 -/
 import Mathlib.Data.Fintype.Card
 

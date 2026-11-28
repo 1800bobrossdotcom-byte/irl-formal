@@ -5,8 +5,12 @@ names (`results.json`), its statement verbatim, the English claim it carries (fr
 which isn't public), what it says in plain words, and what it does not say. A test in IRL's own repository holds the
 quoted statements to the source files word for word.
 
-**Same-session, not independently reviewed.** Cycle 1 below was written on 28 November 2026 by the session that wrote
-the proofs, the least independent reader there is. The owner's reading: pending. An outside reading: pending.
+**Readings.** Cycle 1 was written on 28 November 2026 by the session that wrote the proofs, the least independent
+reader there is. The founder's reading, the same day, found it sound and found two statement-fidelity problems, both
+fixed since (cycle 2): T5b was named and documented as standing still when it proves zero acceleration, and T6 was
+labelled "given determinism" when its flow law also runs backwards. That reading checked every constant by hand and
+the imports against the pinned Mathlib; it didn't build the package or run the checkers, so the pass is the gate's
+record, not reproduced. An outside reading: pending.
 
 ## Tiers
 
@@ -69,21 +73,21 @@ theorem no_still_medium (G a a'' ρ p : ℝ) (hG : 0 < G) (_ha : 0 < a) (hm : 0 
 ```
 
 - **Claim:** T5, "a dense still surround is not a solution". Tier A, given the Friedmann acceleration equation with Λ = 0.
-- **Reads as:** for real numbers G > 0, a > 0 and ρ + 3p > 0, if a''/a = −(4πG/3)(ρ + 3p), then a'' ≠ 0: the scale factor can't stand still. The hypothesis `_ha` (a > 0) isn't used: a'' = 0 makes the left side 0 for any a.
+- **Reads as:** for real numbers G > 0, a > 0 and ρ + 3p > 0, if a''/a = −(4πG/3)(ρ + 3p), then a'' ≠ 0: the scale factor accelerates, so it can't stand still. The hypothesis `_ha` (a > 0) isn't used: a'' = 0 makes the left side 0 for any a.
 - **Does not say:** that the Friedmann equation holds (it is a hypothesis here, in units with c = 1, not derived from general relativity); anything when Λ ≠ 0 (T5b); anything about stability.
 - **Rests on:** Mathlib's `Real.pi_pos` (through `positivity`), and `linarith`.
 
-### `Cosmos.still_iff_balanced`
+### `Cosmos.unaccelerated_iff_balanced`
 
 ```lean
-theorem still_iff_balanced (G Λ a a'' ρ p : ℝ) (ha : 0 < a)
+theorem unaccelerated_iff_balanced (G Λ a a'' ρ p : ℝ) (ha : 0 < a)
     (friedmann : a'' / a = -(4 * Real.pi * G / 3) * (ρ + 3 * p) + Λ / 3) :
     a'' = 0 ↔ Λ = 4 * Real.pi * G * (ρ + 3 * p) := by
 ```
 
 - **Claim:** an addition to the spec (T5b): with a cosmological constant, still only when exactly balanced. Tier A, given the Friedmann acceleration equation with Λ.
-- **Reads as:** for a > 0, if a''/a = −(4πG/3)(ρ + 3p) + Λ/3, then a'' = 0 exactly when Λ = 4πG(ρ + 3p). That balance is Einstein's static universe of 1917.
-- **Does not say:** that the balance is unstable (Eddington, 1930). That needs the dynamics and isn't proved here. Nor that any real universe is near it.
+- **Reads as:** for a > 0, if a''/a = −(4πG/3)(ρ + 3p) + Λ/3, then a'' = 0 exactly when Λ = 4πG(ρ + 3p): the scale is unaccelerated exactly when balanced. With a' = 0 as well, that balance is Einstein's static universe of 1917.
+- **Does not say:** that a balanced universe stands still. a'' = 0 is zero acceleration, not zero motion: standing still also needs a' = 0, so balance is necessary for stillness, not sufficient. Our own universe passed through a'' = 0 while expanding. Nor that the balance is unstable (Eddington, 1930), which needs the dynamics and isn't proved here, nor that any real universe is near it.
 - **Rests on:** Mathlib's `div_eq_zero_iff`, and `linarith`.
 
 ### `Cosmos.finished`
@@ -95,9 +99,9 @@ theorem finished {X : Type} (φ : ℝ → X → X)
     h t = φ (t - t0) (h t0) := by
 ```
 
-- **Claim:** T6, "one moment fixes the whole". Tier A, given determinism.
-- **Reads as:** `φ` is a flow on any type `X`: `φ s` moves a state on by time s, and moving by s + t is moving by t and then by s (`hadd`). If a history `h` follows the flow from its state at time 0 (`hh`), then for any times t0 and t its state at t is its state at t0 moved on by t − t0. `_h0` (moving by no time does nothing) is part of what a flow is but isn't needed for this step.
-- **Does not say:** that the world is deterministic, or that all times exist at once (eternalism). It says a deterministic history is one object: given the flow, any one moment carries the rest.
+- **Claim:** T6, "one moment fixes the whole". Tier A, given a reversible flow.
+- **Reads as:** `φ` is a flow on any type `X`: `φ s` moves a state on by time s, and moving by s + t is moving by t and then by s (`hadd`), for every real s and t, negative ones too, so the flow also runs backwards. If a history `h` follows the flow from its state at time 0 (`hh`), then for any times t0 and t its state at t is its state at t0 moved on by t − t0. `_h0` (moving by no time does nothing) is part of what a flow is but isn't needed for this step.
+- **Does not say:** that the flow is merely deterministic. The flow law is assumed for negative times as well, so the hypothesis is a reversible flow. Whether the world's evolution is reversible across a horizon is open in physics, and T1 counts a horizon. Nor that all times exist at once (eternalism). It says a reversible history is one object: given the flow, any one moment carries the rest, before and after.
 - **Rests on:** `sub_add_cancel`.
 
 ### `Cosmos.one_moment_fixes_all`
@@ -109,7 +113,7 @@ theorem one_moment_fixes_all {X : Type} (φ : ℝ → X → X)
     (t0 : ℝ) (same : h t0 = g t0) : h = g := by
 ```
 
-- **Claim:** an addition to the spec (T6b): two histories that agree once agree always. Tier A, given determinism.
+- **Claim:** an addition to the spec (T6b): two histories that agree once agree always. Tier A, given a reversible flow.
 - **Reads as:** two histories `h` and `g` of the same flow that have the same state at one time t0 are the same history, at every time.
 - **Does not say:** anything about which flow the world follows, or that it follows one.
 - **Rests on:** `Cosmos.finished`.
@@ -179,8 +183,8 @@ theorem nucleus (c : Cosmos) : c.M < (4 / 3) * Real.pi * (1e-14 : ℝ) ^ 3 * c.�
 | No process stores more than the horizon's count | `Cosmos.capacity` with B5 | A given B5; B5 is physics |
 | All of it fits at nuclear scale at the Planck density | `Cosmos.nucleus` | A, given B4 |
 | A dense still surround is not a solution | `Cosmos.no_still_medium` | A, given Friedmann with Λ = 0 |
-| With Λ, still only when exactly balanced | `Cosmos.still_iff_balanced` | A, given Friedmann with Λ |
-| One moment fixes the whole | `Cosmos.finished`, `Cosmos.one_moment_fixes_all` | A, given determinism |
+| With Λ, still only when exactly balanced (unaccelerated exactly when balanced) | `Cosmos.unaccelerated_iff_balanced` | A, given Friedmann with Λ |
+| One moment fixes the whole | `Cosmos.finished`, `Cosmos.one_moment_fixes_all` | A, given a reversible flow |
 | A uniform surround exerts no net force | S1, not attempted | — |
 | The horizon is permanent | — | B1 |
 | The verses name this | — | C |

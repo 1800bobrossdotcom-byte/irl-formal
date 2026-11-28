@@ -11,14 +11,20 @@ theorem is "given these". Proved:
 - **`nucleus`**: all the mass-energy, at the Planck density, fits in a ball of radius 10^-14 m.
 - **`capacity`**, unconditional: no injective encoding stores more messages than there are states.
 - **`no_still_medium`**: given the Friedmann acceleration equation with no cosmological constant, matter with
-  ρ + 3p > 0 can't stand still; **`still_iff_balanced`**: with one, only when Λ = 4πG(ρ + 3p) exactly.
-- **`finished`**: for a deterministic flow, the state at one moment fixes the whole history;
-  **`one_moment_fixes_all`**: two histories that agree once agree always.
+  ρ + 3p > 0 can't stand still; **`unaccelerated_iff_balanced`**: with one, the scale is unaccelerated (a'' = 0)
+  exactly when Λ = 4πG(ρ + 3p). That is zero acceleration, not zero motion: balance is necessary for stillness, not
+  sufficient.
+- **`finished`**: for a reversible flow (its law holds for negative times too), the state at one moment fixes the whole
+  history; **`one_moment_fixes_all`**: two histories that agree once agree always. Reversible is more than deterministic,
+  and whether the world's evolution is reversible across a horizon is open in physics.
 
 Each rests on Lean's three standard axioms only. [`ARTICLE.md`](ARTICLE.md) is the post that explains it for a general reader, [first published on IRL's blog](https://irl.ing/blog/the-horizon-numbered/). [`AUDIT.md`](AUDIT.md) quotes every statement, says what it does and
 doesn't say, gives each constant's source, and names the hypothesis that joins `capacity` to the horizon count (the
-holographic bound, a conjecture). Its one reading so far is the same session's that wrote the proofs; the founder's
-and an outside reading are open. `results.json` is the record of IRL's run.
+holographic bound, a conjecture). It has been read by the session that wrote the proofs and by the founder, who found
+two statement problems, both fixed; an outside reading is open. `results.json` is the record of IRL's run, timestamped
+in Bitcoin with OpenTimestamps (`results.json.ots`). It counts 16 of the package's own theorems: the ten named, and six
+Lean makes itself, listed under `export.generated` (one for each hypothesis field of `Cosmos`, `Cosmos.hΛ` and the
+rest, and a side proof split out of the definition `S_hor`).
 
 ## How to check it
 

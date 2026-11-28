@@ -39,7 +39,7 @@ To read it as “no process can store more than the horizon’s count” takes o
 ## Stillness, and one moment
 
 - **No still medium.** Given Friedmann’s equation for how the universe’s scale accelerates, with no cosmological constant, matter can’t sit still: its own gravity sets it moving. With a constant, it can stand still only when the constant exactly balances the matter, which is Einstein’s static universe of 1917. That the balance is unstable (Eddington, 1930) needs the dynamics, and isn’t proved here.
-- **Finished.** For a deterministic flow, the state at any one moment fixes the whole history, and two histories that agree once agree always. This is modest. It says a deterministic history is one object. It doesn’t prove the world is deterministic, and it doesn’t prove that all times exist at once.
+- **Finished.** For a reversible flow, one that runs backwards as well as forwards, the state at any one moment fixes the whole history, and two histories that agree once agree always. This is modest. It says a reversible history is one object. Reversible is more than deterministic, and whether the world’s evolution is reversible across a horizon is an open question in physics. It doesn’t prove the world is reversible, and it doesn’t prove that all times exist at once.
 
 Reading the stillness as Psalm 46:10, “Be still, and know”, is our founder’s reading, not a result.
 
@@ -63,16 +63,16 @@ The proofs are in Lean 4.35.0 on Mathlib, the community’s library of formal ma
 
 Six checkers replay the ten named theorems with everything they depend on, through Mathlib down to Lean’s core: 15,551 declarations, 23 of them ours. They are Lean’s kernel twice (once in its paranoid mode) and four separate implementations of it: con-leche, con-ron, nanoda and lean4lean. They don’t replay the whole of what the imports load, 300,164 declarations, most of which these proofs never use: one of the checkers needed more than the 15 GB of memory we ran it with.
 
-An audit quotes every statement and says, in plain words, what it says and what it doesn’t. So far the only reading is by the same work that wrote the proofs. Readings by our founder and by someone outside are open.
+An audit quotes every statement and says, in plain words, what it says and what it doesn’t. It was read first by the same work that wrote the proofs, then by our founder, who found two statements that said more than they prove; both are fixed. A reading by someone outside is open.
 
-All of it is public, with steps to check it yourself: this repository, `cosmos/`, in `cosmos/`.
+All of it is public, with steps to check it yourself: this repository, in `cosmos/`.
 
 ## What it doesn’t say
 
 - That the physics is right. The values, the horizon’s entropy formula and Friedmann’s equation are hypotheses, measured or derived elsewhere.
 - That the horizon is permanent. That depends on dark energy staying constant.
 - That no process can store more than the count. That needs the holographic bound, a conjecture.
-- That the Planck density is a limit, or that the world is deterministic.
+- That the Planck density is a limit, or that the world’s evolution is reversible.
 - Anything about the readings. Lean checks mathematics. The verses are read, not proved.
 
 What the sentence we publish may say: given the measured values, Lean checks the count, the ratio and the bound. It doesn’t check the physics that supplies the values, and it doesn’t check the reading.

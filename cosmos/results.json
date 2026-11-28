@@ -1,6 +1,6 @@
 {
-  "checked": "2026-11-28T14:53:44.312Z",
-  "commit": "3463ac4",
+  "checked": "2026-11-28T18:50:03.466Z",
+  "commit": "95f7239",
   "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
   "mathlib": "56a005855ea17e0b0958f73ec801ae140b0a1679",
   "theorems": {
@@ -18,7 +18,7 @@
         "Quot.sound"
       ]
     },
-    "Cosmos.still_iff_balanced": {
+    "Cosmos.unaccelerated_iff_balanced": {
       "axioms": [
         "propext",
         "Classical.choice",
@@ -78,27 +78,27 @@
   "kernels": {
     "leanchecker": {
       "ok": true,
-      "ms": 8798
+      "ms": 6244
     },
     "leanchecker-paranoid": {
       "ok": true,
-      "ms": 9194
+      "ms": 7048
     },
     "con-leche": {
       "ok": true,
-      "ms": 5483
+      "ms": 4456
     },
     "con-ron": {
       "ok": true,
-      "ms": 2632
+      "ms": 2109
     },
     "nanoda": {
       "ok": true,
-      "ms": 6170
+      "ms": 4390
     },
     "lean4lean": {
       "ok": true,
-      "ms": 12862
+      "ms": 10220
     }
   },
   "export": {
@@ -109,6 +109,14 @@
       "theorems": 16,
       "definitions": 6,
       "inductives": 1
-    }
+    },
+    "generated": [
+      "Cosmos.S_hor._proof_1",
+      "Cosmos.hM",
+      "Cosmos.hS",
+      "Cosmos.hlp",
+      "Cosmos.hΛ",
+      "Cosmos.hρ"
+    ]
   }
 }
