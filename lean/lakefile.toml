@@ -1,0 +1,10 @@
+name = "irl"
+defaultTargets = ["Irl"]
+
+# A name a statement misspells must fail, not quietly become a variable (Alexander S. Donahue's atlas does the same).
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "Irl"

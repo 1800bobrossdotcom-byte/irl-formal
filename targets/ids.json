@@ -1,0 +1,10 @@
+{
+  "IRL-001": "an irreducible polynomial of degree d divides x^(2^d) + x",
+  "IRL-002": "GCM's polynomial is irreducible",
+  "IRL-003": "every nonzero element of GF(2^128) has an inverse",
+  "IRL-004": "GF(2^128) as the code computes it is a `SimpleField`",
+  "IRL-005": "mixing sources is uniform if one source is",
+  "IRL-006": "fair dice give uniform bits",
+  "IRL-007": "the Shamir library's field is a field",
+  "IRL-008": "what curvature says about a bot farm"
+}

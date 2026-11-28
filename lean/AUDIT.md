@@ -1,0 +1,965 @@
+# Statement fidelity: what each Lean theorem says, read against what we claim
+
+A proof assistant proves what was written, not what was meant. The kernel runs, the checkers replay, and none of
+them can tell whether `mac_offset_root_bound` is about mac.js. That is a reading, and this file is the reading:
+for every theorem `npm run lean` gates (`scripts/lean.mjs`, `lean/results.json`), its statement verbatim,
+the claim it carries in the ledger (`docs/claims.md`), what it says in plain words, and what it does not say.
+`tests/lean-record.test.js` holds the quoted statements to the source files word for word, so this file cannot
+drift from the proofs; the readings are a person's, and they are dated and signed.
+
+The practice is Alexander S. Donahue's archive's statement-fidelity audit (November 2026), read from his result
+sheet and adopted. Cycle 1 below was written by the session that wrote the proofs — the least independent reader
+there is. Cycle 2 is the owner's, cycle 3 a stranger's; both lines are open until signed.
+
+Readings: cycle 1 — the proofs' own session, 27 November 2026. Cycle 2 — the owner: pending. Cycle 3 — outside: pending.
+
+## Irl/Field.lean
+
+### `Irl.poly_root_bound`
+
+```lean
+theorem poly_root_bound :
+    ∀ (d : Nat) (p : List F) (roots : List F),
+      p.length ≤ d + 1 →
+      PolyNonzero p →
+      PairwiseNeq roots →
+      (∀ r ∈ roots, evalPoly p r = 0) →
+      roots.length ≤ d := by
+```
+
+- **Claim:** C1, a nonzero polynomial of degree at most d has at most d roots, over any field.
+- **Reads as:** `p` is a coefficient list, lowest power first, of length at most d + 1 (so degree at most d);
+  `PolyNonzero p` says some coefficient isn't 0; `roots` is any duplicate-free list of field elements at which
+  `evalPoly p` is 0; then `roots` has at most d entries. `F` is any type with the `SimpleField` axioms.
+- **Does not say:** anything about GF(2^128) in particular; that `evalPoly` is how the code evaluates anything
+  (it is the mathematician's Horner form, and the MAC theorem below connects it to mac.js's loop).
+- **Rests on:** `SimpleField` (eleven axioms, Field.lean), `evalPoly`, `PolyNonzero`, `PairwiseNeq`.
+
+## Irl/Amd.lean
+
+### `Irl.amdTag_spec`
+
+```lean
+theorem amdTag_spec (s : List F) (x : F) :
+    amdTag s x = x * evalPoly s x + powF x (s.length + 2) := by
+```
+
+- **Claim:** C4 (part): the Lean tag is the formula shares.js computes, t = x^(d+2) + s_1·x + … + s_d·x^d.
+- **Reads as:** `amdTag s x`, defined as a polynomial evaluation, equals x·(s_1 + s_2·x + … + s_d·x^(d−1)) plus
+  x^(d+2): exactly s_1·x + … + s_d·x^d + x^(d+2).
+- **Does not say:** that shares.js computes this (section 15's SPARK proof and the AMD vectors in Irl/Vectors.lean,
+  checked by the kernel against shares.js's own tags, carry that).
+- **Rests on:** `amdTag`, `evalPoly`, `powF`.
+
+### `Irl.amd_offset_root_bound`
+
+```lean
+theorem amd_offset_root_bound
+    (char2 : ∀ b : F, b + b = 0)
+    (d : Nat) (hodd : d % 2 = 1)
+    (s s' : List F) (hs : s.length = d) (hs' : s'.length = d)
+    (a c : F)
+    (hoff : ¬(s' = s ∧ a = 0 ∧ c = 0))
+    (xs : List F) (hpw : PairwiseNeq xs)
+    (hpass : ∀ x ∈ xs, amdTag s' (x + a) = amdTag s x + c) :
+    xs.length ≤ d + 1 := by
+```
+
+- **Claim:** C4: a tampering offset by anyone who doesn't know x passes for at most d + 1 values of x.
+- **Reads as:** in a field of characteristic 2, with d odd, for a share of d blocks, any change to the blocks
+  (s → s'), the x part (x → x + a) or the tag (t → t + c) other than no change at all: the set of x at which the
+  changed share still checks (the changed tag equals the tag of the changed blocks at the changed x) has at most
+  d + 1 members.
+- **Does not say:** that x is uniform or secret (that is the probability theorem's hypothesis and the key book's
+  job); that the attacker's offset is independent of x — the statement quantifies over fixed (s', a, c), which is
+  the model of an attacker who doesn't know x; anything for even d (`blocksFor` in shares.js makes d odd, and the
+  proof needs it: with the hypothesis removed the build fails).
+- **Rests on:** `amdTag`, `PairwiseNeq`, `char2` as a hypothesis (true in GF(2^128): a + a = 0).
+
+## Irl/Mac.lean
+
+### `Irl.hornerFold_eq_macHash`
+
+```lean
+theorem hornerFold_eq_macHash (k : F) (bs : List F) : hornerFold k 0 bs = macHash bs k := by
+```
+
+- **Claim:** C3: mac.js's loop computes the polynomial the bound is about.
+- **Reads as:** folding h = (h + b)·k over the blocks from h = 0 gives k times the reversed block list read as a
+  polynomial at k: b_1·k^L + … + b_L·k.
+- **Does not say:** that mac.js runs this loop — by reading, it does (`for (const b of blocksOf(message, gf)) h =
+  gf.mul(gf.add(h, b), k)`), and the MAC vectors in Irl/Vectors.lean check the concrete loop `macTagMod` against
+  mac.js's own tags; the generic `hornerFold` and the concrete `macTagMod` have the same shape, but the identity
+  between them would need GF(2^128) built as a `SimpleField` instance in Lean, which is not done.
+- **Rests on:** `hornerFold`, `macHash`, `evalPoly`.
+
+### `Irl.mac_offset_root_bound`
+
+```lean
+theorem mac_offset_root_bound
+    (bs bs' : List F) (Δ : F)
+    (hdiff : (bs.length = bs'.length ∧ bs ≠ bs') ∨ coeff bs'.reverse 0 ≠ coeff bs.reverse 0 ∨ Δ ≠ 0)
+    (ks : List F) (hpw : PairwiseNeq ks)
+    (hpass : ∀ k ∈ ks, hornerFold k 0 bs' = hornerFold k 0 bs + Δ) :
+    ks.length ≤ max bs.length bs'.length := by
+```
+
+- **Claim:** C2: a forger shown one (message, tag) fits another message only on at most max(L, L′) keys.
+- **Reads as:** for two block lists and a tag offset Δ, if the lists differ at equal length, or their last blocks
+  differ, or Δ ≠ 0, then the set of keys k at which the second list's hash equals the first's plus Δ has at most
+  max(L, L′) members.
+- **Does not say:** why two different messages always satisfy `hdiff` — that is mac.js's encoding (the last block
+  is the length block, so different byte lengths give different last blocks, and equal lengths give equal block
+  counts with a differing block), carried as the hypothesis and checked by `tests/tetelestai.test.js`; anything
+  about the pad r, which cancels in the difference and is why the tag offset is what the forger chooses; that the
+  key is uniform or used once.
+- **Rests on:** `hornerFold`, `coeff`, `PairwiseNeq`.
+
+## Irl/Curvature.lean
+
+### `Irl.costE_le`
+
+```lean
+theorem costE_le (w p : Rat) (π : PlanE) (h : π.Feasible w p) : costE w p ≤ π.cost w := by
+```
+
+- **Claim:** C20 (part): the transport cost across the re-weighted edge is certified from below.
+- **Reads as:** every plan by class (v→u, v→far, u's others→u, others→far) with nonnegative masses and the four
+  marginals costs at least the closed form `costE`, in units where masses are scaled by (w + p) and lengths by w.
+- **Does not say:** that class-level plans see every vertex-level plan (tests/curvature.test.js's full flow agrees
+  on 360 cases; the reduction is argued, not proved); anything for w or p outside the feasibility of the plan.
+- **Rests on:** `PlanE`, `PlanE.Feasible`, `PlanE.cost`, `costE`.
+
+### `Irl.costF_le`
+
+```lean
+theorem costF_le (w p : Rat) (hw : 0 ≤ w) (π : PlanF) (h : π.Feasible w p) : costF w p ≤ π.cost w := by
+```
+
+- **Claim:** C20 (part): the same for each of the 2p edges beside the re-weighted one.
+- **Reads as:** every feasible six-class plan costs at least `costF`; the surplus is 2w times the mass u₁ sends
+  back to u.
+- **Does not say:** the class reduction, as above; it needs w ≥ 0.
+- **Rests on:** `PlanF`, `PlanF.Feasible`, `PlanF.cost`, `costF`.
+
+### `Irl.curved_ads_gauss_bonnet_subcritical`
+
+```lean
+theorem curved_ads_gauss_bonnet_subcritical (w p : Rat) (hw : 0 < w) (hp : 2 ≤ p) (h : w ≤ p) :
+    integrated w p = 0 := by
+```
+
+- **Claim:** C20: for every stretch and subcritical pinch, the tree's integrated curvature is unchanged.
+- **Reads as:** `integrated w p` is (κ_e − κ_AdS) + 2p·(κ_f − κ_AdS), the change over the one re-weighted edge and
+  the 2p edges at its ends; for 0 < w ≤ p and p ≥ 2 it is exactly 0.
+- **Does not say:** that edges further out are unchanged (that is locality: argued in docs/formal.md and checked
+  exactly on balls by the test, not stated in Lean); that p is a whole number (the Rat form takes any p ≥ 2; the
+  Nat form below is the tree's).
+- **Rests on:** `integrated`, `kappaE`, `kappaF`, `kappaAdS`, `costE`, `costF`.
+
+### `Irl.curved_ads_supercritical_pinch_deficit`
+
+```lean
+theorem curved_ads_supercritical_pinch_deficit (w p : Rat) (hw : 0 < w) (hp : 2 ≤ p) (h : p < w) :
+    integrated w p = -2 * (w - p) / (w + p) := by
+```
+
+- **Claim:** C20: past the critical weight the tree loses exactly 2(w − p)/(w + p).
+- **Reads as:** for w > p the same integrated change equals −2(w − p)/(w + p). With w = e^(−σ) this is the sheet's
+  −2(e^(−σ) − p)/(e^(−σ) + p).
+- **Does not say:** anything about the holographic reading of the formula; see the subcritical note on locality.
+- **Rests on:** as above.
+
+### `Irl.pinch_deficit_neg`
+
+```lean
+theorem pinch_deficit_neg (w p : Rat) (hw : 0 < w) (hp : 2 ≤ p) (h : p < w) : integrated w p < 0 := by
+```
+
+- **Claim:** C20 (part): the deficit is a loss.
+- **Reads as:** for w > p the integrated change is strictly negative.
+- **Does not say:** how large; the formula above does.
+
+### `Irl.curved_ads_gauss_bonnet`
+
+```lean
+theorem curved_ads_gauss_bonnet (w : Rat) (p : Nat) (hw : 0 < w) (hp : 2 ≤ p) :
+    integrated w p = if w ≤ (p : Rat) then 0 else -2 * (w - p) / (w + p) := by
+```
+
+- **Claim:** C20: both regimes in one line, for a branching number p ≥ 2 as a natural number.
+- **Reads as:** the two theorems above, with p the tree's actual p.
+- **Does not say:** more than they do.
+
+## Irl/Gcm.lean
+
+### `Irl.gcm_poly_irreducible_test`
+
+```lean
+theorem gcm_poly_irreducible_test : rabin128 gcmPoly = true := by
+```
+
+- **Claim:** C17: x^128 + x^7 + x^2 + x + 1 is irreducible, so GF(2^128) is a field.
+- **Reads as:** the kernel computed `rabin128 gcmPoly` — x^(2^128) ≡ x and gcd(f, x^(2^64) + x) = 1 over GF(2),
+  on bit-polynomials — and it came out `true`.
+- **Does not say:** that passing Rabin's test makes a polynomial irreducible. That is Rabin's criterion (Rabin
+  1980, Theorem 8), cited and not formalized here. The irreducibility itself is proved another way, by Ben-Or's test
+  (Irl/BenOr.lean, `gcm_poly_irreducible`), so C17 is `lean`; this computation stays as the record of Rabin's test. It also rests on
+  `gcmPoly` being the polynomial field.js reduces by (bit 128, then 135): the MAC and AMD vectors in
+  Irl/Vectors.lean, computed by field.js and recomputed by `mulmod gcmPoly`, are the check that it is.
+- **Rests on:** `rabin128`, `frob`, `pgcd`, `pmod`, `mulmod`, `gcmPoly`; the kernel's and each checker's
+  big-number arithmetic (the Nat extensions), which is part of the trusted base for this theorem alone.
+
+## Irl/Probability.lean
+
+### `Irl.mac_forgery_probability`
+
+```lean
+theorem mac_forgery_probability
+    (keys : List F) (hpw : PairwiseNeq keys) (hn : 0 < keys.length)
+    (bs bs' : List F) (Δ : F)
+    (hdiff : (bs.length = bs'.length ∧ bs ≠ bs') ∨ coeff bs'.reverse 0 ≠ coeff bs.reverse 0 ∨ Δ ≠ 0) :
+    macForgeryProbability keys bs bs' Δ ≤ ((max bs.length bs'.length : Nat) : Rat) / (keys.length : Rat) := by
+```
+
+- **Claim:** C2: F6.3 as a probability, max(L, L′)/|keys| for a key drawn uniformly from any duplicate-free key
+  space.
+- **Reads as:** `macForgeryProbability` is the number of keys in `keys` at which the forgery fits, divided by the
+  number of keys; it is at most max(L, L′) over the number of keys.
+- **Does not say:** that the key is uniform — "the fraction of keys that fit" *is* the probability only under a
+  uniform draw, and that is the key book's randomness, outside Lean (C18 stays `paper`); that `keys` is the whole
+  field (the `_gf128` form fixes its size at 2^128 but still takes the list as given).
+- **Rests on:** `macForgeryProbability`, `macFits` (a decidable equality of hashes), `mac_offset_root_bound`.
+
+### `Irl.mac_forgery_probability_gf128`
+
+```lean
+theorem mac_forgery_probability_gf128
+    (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (bs bs' : List F) (Δ : F)
+    (hdiff : (bs.length = bs'.length ∧ bs ≠ bs') ∨ coeff bs'.reverse 0 ≠ coeff bs.reverse 0 ∨ Δ ≠ 0) :
+    macForgeryProbability keys bs bs' Δ ≤ ((max bs.length bs'.length : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C2: the same with 2^128 keys: max(L, L′)/2^128, the number F6.3 quotes.
+- **Reads as / does not say:** as above, with the key space's size fixed.
+
+### `Irl.amd_tamper_probability`
+
+```lean
+theorem amd_tamper_probability
+    (char2 : ∀ b : F, b + b = 0)
+    (d : Nat) (hodd : d % 2 = 1)
+    (s s' : List F) (hs : s.length = d) (hs' : s'.length = d)
+    (a c : F) (hoff : ¬(s' = s ∧ a = 0 ∧ c = 0))
+    (xs : List F) (hpw : PairwiseNeq xs) (hn : 0 < xs.length) :
+    amdTamperProbability xs s s' a c ≤ ((d + 1 : Nat) : Rat) / (xs.length : Rat) := by
+```
+
+- **Claim:** C4: F6.5 as a probability, (d + 1)/|xs| for x drawn uniformly from any duplicate-free space.
+- **Reads as:** the fraction of x in `xs` at which the tampered share passes is at most (d + 1) over the number
+  of x.
+- **Does not say:** uniformity, as above; anything the root bound doesn't.
+- **Rests on:** `amdTamperProbability`, `amdPasses`, `amd_offset_root_bound`.
+
+### `Irl.amd_tamper_probability_gf128`
+
+```lean
+theorem amd_tamper_probability_gf128
+    (char2 : ∀ b : F, b + b = 0)
+    (d : Nat) (hodd : d % 2 = 1)
+    (s s' : List F) (hs : s.length = d) (hs' : s'.length = d)
+    (a c : F) (hoff : ¬(s' = s ∧ a = 0 ∧ c = 0))
+    (xs : List F) (hpw : PairwiseNeq xs) (hsize : xs.length = 2 ^ 128) :
+    amdTamperProbability xs s s' a c ≤ ((d + 1 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C4: (d + 1)/2^128, the number F6.5 quotes.
+- **Reads as / does not say:** as above, with the space's size fixed.
+
+## Irl/Shamir.lean
+### `Irl.shamir_interpolation`
+
+```lean
+theorem shamir_interpolation (pts : List (F × F)) (hpw : PairwiseNeq (pts.map Prod.fst)) :
+    ∃ p : List F, p.length ≤ pts.length ∧ ∀ q ∈ pts, evalPoly p q.1 = q.2 := by
+```
+
+- **Claim:** C14, the existence half: through any points at distinct x there is a polynomial of degree below their
+  number.
+- **Reads as:** `pts` is any list of pairs (x, y) whose x's (`pts.map Prod.fst`) are pairwise distinct; there is a
+  coefficient list `p`, lowest power first, of length at most `pts.length` (so degree below the number of points) with
+  `evalPoly p x = y` for every pair. The witness is Newton's construction (`newton`): the points added one at a time,
+  each correction a multiple of the nodal polynomial Π (X − x) of the points already fitted, which is 0 at all of
+  them and not 0 at the new x.
+- **Does not say:** that the polynomial is unique (`shamir_uniqueness`); anything about how its coefficients are
+  drawn; that shamir-secret-sharing's code builds it this way (ledger C15).
+- **Rests on:** `nodal`, `newton`, `newton_spec`, the polynomial helpers of Irl/Amd.lean (`mulLinear`, `polyAdd`,
+  `polyScale` and their evaluation and length lemmas), `SimpleField`.
+
+### `Irl.shamir_uniqueness`
+
+```lean
+theorem shamir_uniqueness (k : Nat) (pts : List (F × F)) (hpw : PairwiseNeq (pts.map Prod.fst)) (hk : pts.length = k)
+    (p q : List F) (hp : p.length ≤ k) (hq : q.length ≤ k)
+    (hpfit : ∀ r ∈ pts, evalPoly p r.1 = r.2) (hqfit : ∀ r ∈ pts, evalPoly q r.1 = r.2) :
+    ∀ i, coeff p i = coeff q i := by
+```
+
+- **Claim:** C14, the uniqueness half: two polynomials of degree below k through the same k points are the same
+  polynomial.
+- **Reads as:** `pts` holds exactly k points (`hk`) at pairwise distinct x's; `p` and `q` are coefficient lists of
+  length at most k, both fitting every point; then every coefficient agrees, `coeff p i = coeff q i` for all i
+  (`coeff` reads 0 past a list's end, so lists of different lengths that differ only by trailing zeros count as the
+  same polynomial, as they should).
+- **Does not say:** `p = q` as lists (a trailing 0 may be present in one and not the other); anything when fewer than k
+  points are given, which is exactly the room `shamir_secrecy` uses.
+- **Rests on:** `poly_root_bound` (the difference `polySub p q` has degree below k and k roots, so it is the zero
+  polynomial), `polySub` with its `_eval`, `_coeff` and `_length` lemmas, `coeff_zero_of_not_nonzero`,
+  `sf_eq_of_add_neg`.
+
+### `Irl.shamir_secrecy`
+
+```lean
+theorem shamir_secrecy (k : Nat) (shares : List (F × F)) (hk : shares.length + 1 = k)
+    (hpw : PairwiseNeq (shares.map Prod.fst)) (hnz : ∀ r ∈ shares, r.1 ≠ 0) (s : F) :
+    ∃ p : List F, p.length ≤ k ∧ evalPoly p 0 = s ∧ (∀ r ∈ shares, evalPoly p r.1 = r.2) ∧
+      ∀ p' : List F, p'.length ≤ k → evalPoly p' 0 = s → (∀ r ∈ shares, evalPoly p' r.1 = r.2) →
+        ∀ i, coeff p' i = coeff p i := by
+```
+
+- **Claim:** C14, fewer than k shares say nothing about the secret (F6.4).
+- **Reads as:** `shares` is a list of k − 1 pairs (`hk`: one fewer than the threshold) at pairwise distinct x's, none of
+  them 0 (`hnz`; 0 is where the secret sits). For every candidate secret `s` there is a coefficient list `p` of length
+  at most k with `evalPoly p 0 = s` that fits every share, and any `p'` of length at most k with `p'(0) = s` fitting
+  every share has the same coefficients as `p`. So the k − 1 shares are consistent with every secret, by exactly one
+  polynomial each: the map from the dealer's k − 1 free coefficients to the shares is a bijection for each secret,
+  and the shares alone cannot tell one secret from another.
+- **Does not say:** that the dealer's coefficients are drawn uniformly, which is what turns "one polynomial per secret"
+  into "the same distribution of shares for every secret" (ledger C18, `paper`; the key book, docs/tetelestai.md);
+  that shamir-secret-sharing's code is this construction (C15, an audited library; it works in GF(2^8), one byte at a
+  time, and this theorem holds in any field, GF(2^8) included); anything when two shares sit at one x or a share sits
+  at x = 0 (excluded by hypothesis, and refused by the code).
+- **Rests on:** `newton_spec` (the point (0, s) prepended to the shares and fitted), `shamir_uniqueness`.
+
+## Irl/Pad.lean
+
+### `Irl.pad_exists`
+
+```lean
+theorem pad_exists (h t : F) : h + (t + -h) = t := by
+```
+
+- **Claim:** C24, the existence half: for any hash value h and any tag t there is a pad r with h + r = t.
+- **Reads as:** in any `SimpleField`, the pad `t + -h` added to `h` gives `t`.
+- **Does not say:** that it is the only such pad (`pad_unique`); anything about how the pad is chosen.
+- **Rests on:** `SimpleField`'s additive axioms alone; the kernel reports no axioms at all under it.
+
+### `Irl.pad_unique`
+
+```lean
+theorem pad_unique (h t r : F) (hr : h + r = t) : r = t + -h := by
+```
+
+- **Claim:** C24, the uniqueness half: no other pad gives that tag from that hash.
+- **Reads as:** if `h + r = t` then `r` is `t + -h`, the pad of `pad_exists`. With it: shown a tag, every hash value is
+  consistent with it, by exactly one pad each.
+- **Does not say:** that the pad is uniform and used once, which is what makes the tag independent of the hash (C18;
+  F6.2's test, `tests/tetelestai.test.js`); anything about what the hash is a hash of.
+- **Rests on:** `SimpleField`'s additive axioms alone; no axioms reported.
+
+### `Irl.pad_count`
+
+```lean
+theorem pad_count (n m c : Nat) (hm : m < 2 ^ n) (hc : c < 2 ^ n) :
+    ((List.range (2 ^ n)).filter (fun k => decide (m ^^^ k = c))).length = 1 := by
+```
+
+- **Claim:** C24 on words: of the 2^n pads on n-bit words, exactly one takes a given word to a given word.
+- **Reads as:** `m` and `c` are n-bit words (natural numbers below 2^n); among the 2^n words `k` in
+  `List.range (2 ^ n)`, exactly one satisfies `m ^^^ k = c` (XOR), namely `m ^^^ c`. So every (word, padded word)
+  pair is reached by exactly one pad: under a uniform pad the padded word says nothing about the word.
+- **Does not say:** that the pad is uniform (C18); that XOR on words is GF(2^128)'s addition (it is, under the code's
+  bit order, but that identification is read, not proved here: GF(2^128) is not a `SimpleField` instance in Lean);
+  that mac.js XORs its pad onto the hash (the vectors, Irl/Vectors.lean, pin `macTagMod`, which does).
+- **Rests on:** `filter_length_one` (a duplicate-free list filtered by a test exactly one member passes has length 1),
+  `List.nodup_range`, `Nat.xor_lt_two_pow`, `Nat.xor_assoc`, `Nat.xor_self`, `Nat.zero_xor`.
+
+## Irl/Blocks.lean
+### `Irl.blocksOf_injective`
+
+```lean
+theorem blocksOf_injective (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' : ∀ b ∈ m', b < 256)
+    (hl : m.length < 2 ^ 128) (hl' : m'.length < 2 ^ 128) (h : blocksOf m = blocksOf m') : m = m' := by
+```
+
+- **Claim:** C19, two different messages never share a block sequence.
+- **Reads as:** `m` and `m'` are messages as lists of bytes (natural numbers below 256), each shorter than 2^128 bytes;
+  `blocksOf` is mac.js's splitting written in Lean — 16-byte blocks read big-endian (`beNat`, as field.js's fromBytes
+  reads a block), the last zero-padded at the end (`padBlock`), then the length in bytes as the last block — and equal
+  block lists mean equal messages. Blocks are natural numbers here, not field elements.
+- **Does not say:** that this `blocksOf` is mac.js's: the vectors (Irl/Vectors.lean) pin it by bytes, each message
+  split by the kernel and its tag recomputed; anything for messages of 2^128 bytes or more, where the length block
+  would wrap (no message is that long); anything about the blocks as elements of GF(2^128), which is the join not built
+  (section 20).
+- **Rests on:** `beNat_inj` (big-endian reading is injective on bytes of equal count, by the division and remainder
+  by 256^n), `padBlock_inj`, `blocks16Go_inj` (induction on the fuel, the message's length), `List.getLast?_concat`.
+
+### `Irl.blocks_differ`
+
+```lean
+theorem blocks_differ (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' : ∀ b ∈ m', b < 256)
+    (hl : m.length < 2 ^ 128) (hl' : m'.length < 2 ^ 128) (hne : m ≠ m') :
+    ((blocksOf m).length = (blocksOf m').length ∧ blocksOf m ≠ blocksOf m') ∨
+      (blocksOf m').getLast? ≠ (blocksOf m).getLast? := by
+```
+
+- **Claim:** C19, in the shape `mac_offset_root_bound` asks for: two different messages give block lists of the same
+  length that differ, or block lists whose last blocks differ.
+- **Reads as:** the same messages as above, different; then either the block lists have the same length and are
+  different lists, or their last blocks — the length blocks — differ (`getLast?`; in Irl/Mac.lean the last block is
+  `coeff bs.reverse 0`).
+- **Does not say:** which block differs when the lengths agree; anything over F. The hypothesis of the MAC theorems is
+  this disjunction with the blocks as field elements and a third case for a moved tag; carrying this Nat-level fact
+  over to it needs GF(2^128) in Lean.
+- **Rests on:** `blocksOf_injective`, `blocks16Go_length` (equal message lengths give equal block counts).
+
+## Irl/OneTime.lean
+
+### `Irl.mac_tag_hides_key`
+
+```lean
+theorem mac_tag_hides_key (keys pads : List F) (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs : List F) (t : F) :
+    ((states keys pads).filter (macView bs t)).length = keys.length :=
+  view_count pads hp hall bs t keys
+
+/-- The forger's chance, conditioned on the view, is the offset bound's fraction with Δ = t' − t. -/
+theorem macPadConditional_eq (keys pads : List F) (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs bs' : List F) (t t' : F) :
+    macPadConditional keys pads bs t bs' t' = macForgeryProbability keys bs bs' (t' + -t) := by
+```
+
+- **Claim:** C25, the tag hides the key: the (message, tag) pair a forger sees is consistent with every key.
+- **Reads as:** `states keys pads` is every pair (k, r) of a key from `keys` with a pad from `pads`; `pads` lists every
+  element of F once (`hall`, `hp`); `macView bs t (k, r)` is mac.js's tagOf test, hornerFold k 0 bs + r = t. The
+  states consistent with the view number exactly `keys.length`: one pad per key, whatever `keys` is (no hypothesis on
+  it), so the tag rules out no key.
+- **Does not say:** that r is uniform, which is what makes "consistent with every key" into "independent of k"
+  (ledger C18); anything about k being used for a second message (F6.2's job).
+- **Rests on:** `pad_exists`, `pad_unique` (Irl/Pad.lean), `filter_length_one`, induction on `keys` (`view_count`).
+
+### `Irl.macPadConditional_eq`
+
+```lean
+theorem macPadConditional_eq (keys pads : List F) (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs bs' : List F) (t t' : F) :
+    macPadConditional keys pads bs t bs' t' = macForgeryProbability keys bs bs' (t' + -t) := by
+```
+
+- **Claim:** C25, the bridge: the forger's chance conditioned on the view is the offset bound's fraction.
+- **Reads as:** `macPadConditional` is the fraction, among the states consistent with (bs, t), of those also consistent
+  with (bs', t'), i.e. whose tag for bs' is t'. It equals `macForgeryProbability keys bs bs' (t' + -t)`
+  (Irl/Probability.lean): the fraction of keys k with hornerFold k 0 bs' = hornerFold k 0 bs + (t' − t). This is
+  why the MAC theorems may let the forger choose Δ freely: Δ is t' − t, and the pad cancels.
+- **Does not say:** anything about the sizes of the two fractions; it is an identity of two rationals.
+- **Rests on:** `both_count` and `view_count` (each key contributes one state to the view and, if it fits the offset,
+  one state to the forgery), `pad_shift` and `pad_shift_inv` (the field algebra of one pad).
+
+### `Irl.mac_pad_security`
+
+```lean
+theorem mac_pad_security (keys pads : List F) (hk : PairwiseNeq keys) (hn : 0 < keys.length)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs bs' : List F) (t t' : F)
+    (hdiff : (bs.length = bs'.length ∧ bs ≠ bs') ∨ coeff bs'.reverse 0 ≠ coeff bs.reverse 0 ∨ t' ≠ t) :
+    macPadConditional keys pads bs t bs' t' ≤ ((max bs.length bs'.length : Nat) : Rat) / (keys.length : Rat) := by
+```
+
+- **Claim:** C25, F6.3 end to end: a forger shown one (message, tag) under a one-time (k, r) succeeds with chance at
+  most max(L, L′)/|keys|.
+- **Reads as:** `keys` is a duplicate-free, non-empty key space, `pads` every element of F once; the forger saw (bs, t)
+  and sends (bs', t'), where either the messages differ in the shape `blocks_differ` gives (same length, different
+  lists; or different last blocks) or the tag moved (t' ≠ t). Among the states (k, r) consistent with the view, the
+  fraction that make the forgery pass is at most max(L, L′)/|keys|, L and L′ the block counts.
+- **Does not say:** that (k, r) is uniform and used once, which is what makes the fraction the forger's probability
+  (ledger C18; F6.2's test); that the blocks are mac.js's blocks of some byte message (`blocks_differ` says it over
+  Nat; the join is GF(2^128) in Lean); anything about a forger who sees two tags under one key (then the key is
+  worthless, and the key book never allows it).
+- **Rests on:** `macPadConditional_eq`, `mac_forgery_probability` (Irl/Probability.lean), `sf_eq_of_add_neg`.
+
+### `Irl.mac_pad_security_gf128`
+
+```lean
+theorem mac_pad_security_gf128 (keys pads : List F) (hk : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs bs' : List F) (t t' : F)
+    (hdiff : (bs.length = bs'.length ∧ bs ≠ bs') ∨ coeff bs'.reverse 0 ≠ coeff bs.reverse 0 ∨ t' ≠ t) :
+    macPadConditional keys pads bs t bs' t' ≤ ((max bs.length bs'.length : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C25 with Tetelestai's key space: max(L, L′)/2^128.
+- **Reads as:** `mac_pad_security` with `keys.length = 2^128`, the count of GF(2^128) (that there are 2^128 keys is
+  the hypothesis `hsize`; that GF(2^128) exists is C17).
+- **Does not say:** anything new; it fixes the denominator.
+- **Rests on:** `mac_pad_security`.
+
+## Irl/Gf2.lean
+### `Irl.pmul_comm`
+
+```lean
+theorem pmul_comm (a b : Nat) : pmul a b = pmul b a := by
+```
+
+- **Claim:** C26, the carry-less product on bit-sets is commutative.
+- **Reads as:** `pmul a b` is the product of two polynomials over GF(2) held as bit-sets in a Nat (bit i the
+  coefficient of x^i): the XOR over the set bits i of a of `b <<< i`, summed over a bound on a's bit length that any
+  sufficient bound gives alike (`pmulN_of_lt`). The two orders give the same number.
+- **Does not say:** anything modulo a polynomial: this is GF(2)[x], not GF(2^128); that `Gcm.lean`'s `mulmod` is this
+  product reduced (stage 2 of the plan in docs/formal.md section 23, not built).
+- **Rests on:** `mod_xor_bit` (a number below 2^(N+1) is its low N bits XOR its bit N), `pmul_xor_left`,
+  `pmul_xor_right`, `pmul_pow_left`, `pmul_pow_right`, induction on the bit bound. Axioms reported: `propext` and
+  `Quot.sound` only.
+
+### `Irl.pmul_assoc`
+
+```lean
+theorem pmul_assoc (a b c : Nat) : pmul (pmul a b) c = pmul a (pmul b c) := by
+```
+
+- **Claim:** C26, the carry-less product is associative.
+- **Reads as:** (a·b)·c = a·(b·c) for bit-set polynomials over GF(2), as numbers.
+- **Does not say:** anything about reduction modulo a polynomial, or about `mulmod`.
+- **Rests on:** the same decomposition by the top bit, `pmul_xor_left` three times, `pmul_pow_left`,
+  `pmul_shiftLeft_left` (x^k·a times b is x^k times a·b).
+
+### `Irl.pmul_xor_left`
+
+```lean
+theorem pmul_xor_left (a a' b : Nat) : pmul (a ^^^ a') b = pmul a b ^^^ pmul a' b := by
+```
+
+- **Claim:** C26, the product distributes over XOR on the left (XOR is the sum of GF(2)[x]).
+- **Reads as:** (a + a')·b = a·b + a'·b, with + the XOR of the bit-sets.
+- **Does not say:** anything about `&&&` or `|||`, which are not the ring's operations.
+- **Rests on:** `pmulN_xor_left` (bit by bit: `Nat.testBit_xor` and the case split `ite_xor_cond`), `pmul_eq` (one bound
+  for the three products).
+
+### `Irl.pmul_xor_right`
+
+```lean
+theorem pmul_xor_right (a b b' : Nat) : pmul a (b ^^^ b') = pmul a b ^^^ pmul a b' := by
+```
+
+- **Claim:** C26, the product distributes over XOR on the right.
+- **Reads as:** a·(b + b') = a·b + a·b'.
+- **Does not say:** more than the left law under commutativity would; it is proved directly, bit by bit.
+- **Rests on:** `pmulN_xor_right` (`Nat.shiftLeft_xor_distrib`, `ite_xor_val`).
+
+### `Irl.pmul_one_left`
+
+```lean
+theorem pmul_one_left (b : Nat) : pmul 1 b = b := by
+```
+
+- **Claim:** C26, 1 is the unit on the left.
+- **Reads as:** the polynomial 1 (the number 1, bit 0 set) times b is b.
+- **Does not say:** anything about any other unit; over GF(2) the only unit is 1.
+- **Rests on:** `pmulN_succ` once: the single set bit of 1 contributes `b <<< 0`.
+
+### `Irl.pmul_one_right`
+
+```lean
+theorem pmul_one_right (a : Nat) : pmul a 1 = a := by
+```
+
+- **Claim:** C26, 1 is the unit on the right: the XOR over the set bits i of a of 2^i is a.
+- **Reads as:** a·1 = a, the bit decomposition of a number read as a polynomial identity.
+- **Does not say:** anything beyond GF(2)[x].
+- **Rests on:** induction on the bit bound with `pmulN_mod` (only a's bits below the bound matter) and `mod_xor_bit`.
+
+## Irl/Gf2Mod.lean
+### `Irl.pdivmod_spec`
+
+```lean
+theorem pdivmod_spec (a f : Nat) (hf : f ≠ 0) : pmul (pquot a f) f ^^^ prem a f = a ∧ prem a f < 2 ^ f.log2 := by
+```
+
+- **Claim:** C27, division with remainder in GF(2)[x]: a = q·f ⊕ r with r below 2^deg f.
+- **Reads as:** for any polynomial f ≠ 0 (as a bit-set), `pdivmod a f` cancels a's top bit with f·x^(deg a − deg f)
+  until what is left is below 2^deg f (deg is `Nat.log2`); `pquot` and `prem` are its two parts, and the product
+  `pmul (pquot a f) f` XOR `prem a f` gives back a, with the remainder below 2^deg f.
+- **Does not say:** that the quotient or remainder is unique (`prem_unique`); anything about f = 0 (excluded).
+- **Rests on:** `pdivmodGo_spec` (the invariant q·f ⊕ a through each step, the step lowering a's degree because the two
+  top bits cancel: `xor_lt_of_top`, `Nat.testBit_log2`), `pmul_xor_left`, `pmul_shiftLeft_left`.
+
+### `Irl.prem_unique`
+
+```lean
+theorem prem_unique (f : Nat) (hf : f ≠ 0) (q r q' r' : Nat) (hr : r < 2 ^ f.log2) (hr' : r' < 2 ^ f.log2)
+    (h : pmul q f ^^^ r = pmul q' f ^^^ r') : r = r' ∧ q = q' := by
+```
+
+- **Claim:** C27, the remainder is unique: two representations q·f ⊕ r = q'·f ⊕ r' with r, r' below 2^deg f agree.
+- **Reads as:** the difference (q ⊕ q')·f equals r ⊕ r', which is below 2^deg f; a nonzero multiple of f has its top
+  bit at or past deg f (`pmul_testBit_top`, `pmul_not_lt`), so q ⊕ q' = 0, and then r = r'.
+- **Does not say:** anything when f = 0.
+- **Rests on:** `pmul_testBit_top` (the top bit of a product of nonzero polynomials sits at the sum of the degrees),
+  `xor_swap`, `xor_cancel`, `Nat.xor_lt_two_pow`.
+
+### `Irl.pmulmod_assoc`
+
+```lean
+theorem pmulmod_assoc (f a b c : Nat) (hf : f ≠ 0) : pmulmod f (pmulmod f a b) c = pmulmod f a (pmulmod f b c) := by
+```
+
+- **Claim:** C27, multiplication modulo f is associative: `pmulmod f a b = prem (pmul a b) f`.
+- **Reads as:** reducing a factor first does not change the remainder of the product (`prem_pmul_left`,
+  `prem_pmul_right`, both from uniqueness), so associativity is `pmul_assoc` read through the remainder.
+- **Does not say:** that the operands are below 2^deg f; the law holds for all a, b, c.
+- **Rests on:** `prem_pmul_left`, `prem_pmul_right`, `pmul_assoc`. With `pmulmod_comm`, `pmulmod_one`, `pmulmod_xor` and
+  `pmulmod_lt` (closure), the numbers below 2^deg f are a commutative ring under XOR and `pmulmod f`.
+
+### `Irl.mulmod_eq_pmulmod`
+
+```lean
+theorem mulmod_eq_pmulmod (f a b : Nat) (hf : f.log2 = 128) (ha : a < 2 ^ 128) (hb : b < 2 ^ 128) :
+    mulmod f a b = pmulmod f a b := by
+```
+
+- **Claim:** C27, Gcm.lean's shift-and-reduce loop is multiplication in GF(2)[x]/(f).
+- **Reads as:** for f of degree exactly 128 and a, b below 2^128, `mulmod f a b` — the loop field.js runs and the
+  vectors (Irl/Vectors.lean) pin to mac.js by bytes — equals `prem (pmul a b) f`. `xtimes f a` is `prem (a <<< 1) f`
+  (`xtimes_eq`), and the loop's accumulator is the reduced product of the bits of b consumed so far
+  (`mulmodGo_spec`).
+- **Does not say:** anything for polynomials of another degree (xtimes has 128 built in, as the code does), or for
+  operands at or past 2^128.
+- **Rests on:** `xtimes_eq`, `mulmodGo_spec` (induction on the bit count with `mod_two_pow_succ_xor`), `prem_pmul_right`,
+  `prem_xor`, `prem_of_lt`.
+
+### `Irl.mulmod_gcm_assoc`
+
+```lean
+theorem mulmod_gcm_assoc (a b c : Nat) (ha : a < 2 ^ 128) (hb : b < 2 ^ 128) (hc : c < 2 ^ 128) :
+    mulmod gcmPoly (mulmod gcmPoly a b) c = mulmod gcmPoly a (mulmod gcmPoly b c) := by
+```
+
+- **Claim:** C27, GF(2^128)'s multiplication as the code computes it is associative on the numbers below 2^128.
+- **Reads as:** the three products are each `mulmod gcmPoly`, GCM's polynomial, `gcmPoly.log2 = 128` computed by the
+  kernel (`gcmPoly_log2`); closure (`mulmod_gcm_lt`) keeps the intermediate products below 2^128.
+- **Does not say:** that every nonzero element has an inverse (stage 3: Irl/Gf2Inv.lean and Irl/BenOr.lean, C28).
+- **Rests on:** `mulmod_eq_pmulmod`, `pmulmod_assoc`, `mulmod_gcm_lt`.
+
+### `Irl.mulmod_gcm_comm`
+
+```lean
+theorem mulmod_gcm_comm (a b : Nat) (ha : a < 2 ^ 128) (hb : b < 2 ^ 128) : mulmod gcmPoly a b = mulmod gcmPoly b a := by
+```
+
+- **Claim:** C27, commutativity of `mulmod gcmPoly` on the numbers below 2^128.
+- **Reads as:** as stated; the loop treats its two operands differently (one shifted, one scanned bit by bit), and
+  the theorem says the result does not depend on which is which.
+- **Does not say:** anything past 2^128.
+- **Rests on:** `mulmod_eq_pmulmod`, `pmulmod_comm`.
+
+### `Irl.mulmod_gcm_xor`
+
+```lean
+theorem mulmod_gcm_xor (a b c : Nat) (ha : a < 2 ^ 128) (hb : b < 2 ^ 128) (hc : c < 2 ^ 128) :
+    mulmod gcmPoly a (b ^^^ c) = mulmod gcmPoly a b ^^^ mulmod gcmPoly a c := by
+```
+
+- **Claim:** C27, `mulmod gcmPoly` distributes over XOR, the field's addition, on the numbers below 2^128.
+- **Reads as:** as stated.
+- **Does not say:** anything past 2^128.
+- **Rests on:** `mulmod_eq_pmulmod`, `pmulmod_xor`, `Nat.xor_lt_two_pow`.
+
+### `Irl.mulmod_gcm_one`
+
+```lean
+theorem mulmod_gcm_one (a : Nat) (ha : a < 2 ^ 128) : mulmod gcmPoly 1 a = a := by
+```
+
+- **Claim:** C27, 1 is the unit of `mulmod gcmPoly` on the numbers below 2^128.
+- **Reads as:** as stated (the number 1 is the polynomial 1).
+- **Does not say:** anything about inverses.
+- **Rests on:** `mulmod_eq_pmulmod`, `pmulmod_one`.
+
+## Irl/Gf2Inv.lean
+### `Irl.egcd_spec`
+
+```lean
+theorem egcd_spec (a b : Nat) :
+    pmul (egcd a b).2.1 a ^^^ pmul (egcd a b).2.2 b = (egcd a b).1 ∧ PDvd (egcd a b).1 a ∧ PDvd (egcd a b).1 b :=
+  egcdGo_spec (b + 1) a b (Nat.lt_succ_self b)
+
+/-! ### The inverse -/
+
+/-- The inverse of x modulo f: x's Bézout coefficient, reduced. -/
+def pinv (f x : Nat) : Nat := prem (egcd f x).2.2 f
+
+theorem pinv_lt (f x : Nat) (hf : f ≠ 0) : pinv f x < 2 ^ f.log2 := prem_lt _ f hf
+
+theorem irreducible_ne_zero (f : Nat) (h : Irreducible f) : f ≠ 0 := by
+```
+
+- **Claim:** C28, Bézout in GF(2)[x]: `egcd a b` returns (d, u, v) with u·a ⊕ v·b = d and d dividing both a and b
+  (`PDvd d a` is ∃ h, pmul d h = a).
+- **Reads as:** the extended Euclidean algorithm, each step dividing the larger by the smaller (`pdivmod`) and
+  combining the coefficients; the fuel b + 1 is enough because the remainder is below b.
+- **Does not say:** that d is the greatest common divisor (only that it divides both, which is all the inverse needs);
+  anything about running time.
+- **Rests on:** `egcdGo_spec` (induction on the fuel, `pdivmod_spec` at each step), `pdvd_xor`, `pdvd_pmul`, `xor4`.
+
+### `Irl.pmulmod_inv`
+
+```lean
+theorem pmulmod_inv (f x : Nat) (hirr : Irreducible f) (hx0 : x ≠ 0) (hx : x < 2 ^ f.log2) :
+    pmulmod f x (pinv f x) = 1 := by
+```
+
+- **Claim:** C28, every nonzero element has an inverse when f is irreducible.
+- **Reads as:** `Irreducible f` is 1 < f and every factorization pmul g h = f has g = 1 or h = 1 (1 is GF(2)[x]'s only
+  unit); for such f and any nonzero x below 2^deg f, x times `pinv f x` (x's Bézout coefficient, reduced) is 1 modulo
+  f. The divisor d of Bézout divides f, so it is 1 or f; d = f would make f divide x, impossible for a nonzero x below
+  2^deg f since a nonzero multiple of f has its top bit at or past deg f.
+- **Does not say:** that any particular f is irreducible; that the inverse is unique (it is, by the ring laws, but that
+  is not stated here).
+- **Rests on:** `egcd_spec`, `pmul_not_lt`, `prem_xor`, `prem_pmul_right`, `prem_of_lt`, `prem_eq`.
+
+### `Irl.mulmod_gcm_inv`
+
+```lean
+theorem mulmod_gcm_inv (hirr : Irreducible gcmPoly) (x : Nat) (hx0 : x ≠ 0) (hx : x < 2 ^ 128) :
+    mulmod gcmPoly x (pinv gcmPoly x) = 1 := by
+```
+
+- **Claim:** C28, the inverse in GF(2^128) as the code computes it, under gcmPoly's irreducibility.
+- **Reads as:** if GCM's polynomial is irreducible, then for every nonzero x below 2^128, Gcm.lean's shift-and-reduce
+  `mulmod gcmPoly x (pinv gcmPoly x)` is 1. The kernel computes two instances beside it (the inverses of x and x + 1).
+- **Does not say:** that gcmPoly is irreducible: this theorem carries it as a hypothesis. Irl/BenOr.lean proves it
+  (`gcm_poly_irreducible`, C17), and `mulmod_gcm_inv_of_ne_zero` is this theorem with the hypothesis discharged.
+- **Rests on:** `mulmod_eq_pmulmod`, `pmulmod_inv`, `pinv_gcm_lt`.
+
+## Irl/GF128.lean
+
+### `Irl.hornerFold_val`
+
+```lean
+theorem hornerFold_val [GcmIrreducible] (k r : GF128) : ∀ (bs : List GF128) (acc : GF128),
+    (hornerFold k acc bs + r).val = macTagMod gcmPoly k.val r.val acc.val (bs.map Subtype.val) := by
+```
+
+- **Claim:** C28 (and C3), the join: Mac.lean's generic loop, computed in GF(2^128), is Gcm.lean's loop on the numbers.
+- **Reads as:** `GF128` is the numbers below 2^128 with XOR, `mulmod gcmPoly` and Euclid's inverse; `gf128Field` makes
+  it a `SimpleField` under the class `GcmIrreducible` (that gcmPoly is irreducible: an instance since Irl/BenOr.lean). With it in scope,
+  `hornerFold k acc bs + r`, Mac.lean's fold over field elements plus the pad, has as its number
+  `macTagMod gcmPoly k.val r.val acc.val (bs.map GF128.val)` — the loop the vectors (Irl/Vectors.lean) pin to mac.js
+  by bytes.
+- **Does not say:** anything about mac.js itself beyond the vectors and SPARK's twin (C3, C23); the field axioms are
+  not used in the proof (it is the instance's operations being the global ones), only needed for the statement to
+  type.
+- **Rests on:** induction on `bs`; `GF128.val_mul`, `GF128.val_add`.
+
+### `Irl.blocksF_differ`
+
+```lean
+theorem blocksF_differ [GcmIrreducible] (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' : ∀ b ∈ m', b < 256)
+    (hl : m.length < 2 ^ 128) (hl' : m'.length < 2 ^ 128) (hne : m ≠ m') :
+    ((blocksF m).length = (blocksF m').length ∧ blocksF m ≠ blocksF m') ∨
+      coeff (blocksF m').reverse 0 ≠ coeff (blocksF m).reverse 0 := by
+```
+
+- **Claim:** C28 (and C19), the join for the message: two different byte messages give element lists in the shape the
+  forgery bound asks for.
+- **Reads as:** `blocksF m` is mac.js's blocks of the bytes m as field elements (`blocksOf m` mapped through
+  `GF128.ofNat`, the identity below 2^128, which every block is); for m ≠ m' of bytes below 256 and lengths below
+  2^128, the lists have the same length and differ, or their last elements — `coeff bs.reverse 0`, the length
+  blocks — differ. That disjunction is `mac_offset_root_bound`'s and `mac_pad_security`'s hypothesis with F = GF128.
+- **Does not say:** which block differs when the lengths agree. The `GcmIrreducible` binder is there only because
+  `coeff` needs a `SimpleField` for its zero past the list's end.
+- **Rests on:** `blocksOf_injective`, `blocks16Go_length` (Irl/Blocks.lean), `blocksF_map_val`,
+  `coeff_reverse_zero_last`.
+
+### `Irl.macView_bytes`
+
+```lean
+theorem macView_bytes [GcmIrreducible] (m : List Nat) (hb : ∀ b ∈ m, b < 256) (t k r : GF128) :
+    macView (blocksF m) t (k, r) = decide (macTagMod gcmPoly k.val r.val 0 (blocksOf m) = t.val) := by
+```
+
+- **Claim:** C28, the forger's view in the code's own terms.
+- **Reads as:** OneTime.lean's view test `macView (blocksF m) t (k, r)` — "hornerFold k 0 (blocks) + r = t" — is the
+  Boolean "macTagMod gcmPoly k.val r.val 0 (blocksOf m) = t.val": the state (k, r) is consistent with the view exactly
+  when mac.js's tag of the bytes m under (k, r), as the vectors pin it, is t.
+- **Does not say:** anything about the probability; it identifies the event.
+- **Rests on:** `hornerFold_val`, `blocksF_map_val`, `decide_eq_decide`.
+
+### `Irl.mac_pad_security_bytes`
+
+```lean
+theorem mac_pad_security_bytes [GcmIrreducible] (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' : ∀ b ∈ m', b < 256)
+    (hl : m.length < 2 ^ 128) (hl' : m'.length < 2 ^ 128) (t t' : GF128) (hdiff : m ≠ m' ∨ t' ≠ t) :
+    macPadConditional allGF128 allGF128 (blocksF m) t (blocksF m') t'
+      ≤ ((max (blocksOf m).length (blocksOf m').length : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C28, F6.3 for mac.js on byte messages, with the key and the pad drawn from all of GF(2^128).
+- **Reads as:** `allGF128` lists every element once (`allGF128_pairwiseNeq`, `allGF128_complete`, length 2^128); m and
+  m' are byte messages, t and t' tags, and either the messages differ or the tag moved; among the states (k, r) in
+  GF(2^128)² consistent with the view (mac.js's tag of m is t, by `macView_bytes`), the fraction that also make the
+  forgery pass is at most max(L, L′)/2^128, L and L′ the block counts `(blocksOf m).length` (16-byte blocks plus the
+  length block).
+- **Does not say:** that (k, r) is drawn uniformly and used once (ledger C18), which makes the fraction the forger's
+  probability; that gcmPoly is irreducible (the class hypothesis, which Irl/BenOr.lean discharges:
+  `mac_pad_security_gcm` is this theorem without it); that mac.js is `macTagMod ∘ blocksOf` beyond the
+  sixteen vectors and SPARK's twin (C3, C5, C23).
+- **Rests on:** `mac_pad_security_gf128` (Irl/OneTime.lean), `blocksF_differ`, the `allGF128` lemmas (proved for every
+  size n, so nothing ever looks inside the list of 2^128 elements).
+
+## Irl/CurvatureTrees.lean
+
+### `Irl.gauss_bonnet_mixed`
+
+```lean
+theorem gauss_bonnet_mixed (w : Rat) (m n : Nat) (hw : 0 < w) (hm : 2 ≤ m) (hn : 2 ≤ n) :
+    integrated2 w m n = if w * w ≤ (m : Rat) * n then 0 else -2 * (w * w - m * n) / ((w + m) * (w + n)) := by
+```
+
+- **Claim:** C29, Theorem V between two different branching numbers (docs/research/curvature-trees.md, Theorem 5(c)).
+- **Reads as:** in a unit-weight tree, re-weight one edge e = (u, v) to w, where u has m other neighbours and v has n
+  (m, n ≥ 2 as natural numbers) and every neighbour has degree at least 2; `integrated2 w m n` is the sum, over e and
+  the m + n edges beside it, of each edge's curvature change from the unit tree (`kappaE2`, `kappaF2_change`; a
+  neighbour edge's far degree enters its curvature but not its change). It is 0 for w² ≤ mn and
+  −2(w² − mn)/((w + m)(w + n)) past it: the critical weight is the geometric mean of the branching numbers, and at
+  m = n = p the statement is Curvature.lean's (`integrated2_regular`).
+- **Does not say:** that no other edge of the tree moves — that is the note's Theorem 5(a), proved on paper, and the
+  solver's measurement; anything about weights elsewhere in the tree.
+- **Rests on:** `costE2_le`, `costE2_achieved`, `costF2_le`, `costF2_achieved` (primal–dual certificates of the two
+  transport costs), `side_identity`, `unit_identity`, `combine`, `combine_deficit`, `gauss_bonnet_mixed_subcritical`,
+  `pinch_deficit_mixed`.
+
+### `Irl.pinch_deficit_mixed`
+
+```lean
+theorem pinch_deficit_mixed (w m n : Rat) (hw : 0 < w) (hm : 2 ≤ m) (hn : 2 ≤ n) (h : m * n < w * w) :
+    integrated2 w m n = -2 * (w * w - m * n) / ((w + m) * (w + n)) := by
+```
+
+- **Claim:** C29, the supercritical half on its own: past the critical weight the tree loses exactly
+  2(w² − mn)/((w + m)(w + n)) over the edges that move.
+- **Reads as:** as `gauss_bonnet_mixed`, for real m, n ≥ 2 with mn < w²; `pinch_deficit_mixed_neg` says the value is
+  negative.
+- **Does not say:** anything about the subcritical regime.
+- **Rests on:** `kappaE2_supercritical`, `kappaE2_one`, `side_identity`, `unit_identity`, `combine_deficit`,
+  `neg_two_div`.
+
+## Irl/Fermat.lean
+
+### `Irl.fermat`
+
+```lean
+theorem fermat (q a : Nat) (hq : Irreducible q) (ha : a < 2 ^ q.log2) : ppow q a (2 ^ q.log2) = a := by
+```
+
+- **Claim:** C17, the lemma under it: Fermat's little theorem in GF(2)[x]/q.
+- **Reads as:** q is a bit-polynomial (bit i the coefficient of x^i) that is `Irreducible`: greater than 1, and every
+  factorization `pmul g h = q` has g = 1 or h = 1. a is a residue modulo q, a number below 2^(deg q), and `ppow q a k`
+  is a multiplied by itself k times with `pmulmod q`, starting from 1. Then a^(2^(deg q)) = a.
+- **Does not say:** anything for a q that isn't irreducible, where it fails in general; which q are irreducible.
+- **Rests on:** `pmulmod_inv` (Bézout's inverse, Irl/Gf2Inv.lean), `pmulmod_eq_zero` and `pmulmod_cancel` (no zero
+  divisors, cancellation), `prodmod_perm` (a product doesn't depend on the order of its factors), `prodmod_map`,
+  `fermat_pred` (the 2^n − 1 nonzero residues multiplied by a are the same residues reordered, so their product is
+  a^(2^n − 1) times itself), and core Lean's `List.perm_ext_iff_of_nodup`.
+
+### `Irl.x_pow_two_pow_dvd`
+
+```lean
+theorem x_pow_two_pow_dvd (g : Nat) (hg : Irreducible g) : prem ((1 <<< (2 ^ Nat.log2 g)) ^^^ 2) g = 0 := by
+```
+
+- **Claim:** C17; it is IRL-001's statement word for word (`OP001.Target` in `targets/Targets.lean`, with
+  `Irreducible2` the same definition as `Irreducible`).
+- **Reads as:** for an irreducible g of degree d = `Nat.log2 g`, the remainder of x^(2^d) + x, the bit-set
+  `(1 <<< 2^d) ^^^ 2`, on division by g is 0: g divides x^(2^d) + x.
+- **Does not say:** the converse (every factor of x^(2^d) + x has degree dividing d), which nothing here needs.
+- **Rests on:** `fermat` applied to x mod g, `prem_monomial` (x^k mod g is (x mod g)^k), `prem_xor`.
+
+## Irl/BenOr.lean
+
+### `Irl.gcm_benor_test`
+
+```lean
+theorem gcm_benor_test : benOr128 gcmPoly = true := by
+```
+
+- **Claim:** C17, the computation.
+- **Reads as:** the kernel ran `benOr128 gcmPoly`: starting from x, 64 squarings modulo gcmPoly with Gcm.lean's
+  `mulmod` (the code's loop, each square carried to the next), and after the d-th, Euclid's algorithm (`egcd`) on
+  gcmPoly and x^(2^d) + x, checking that the gcd is 1. It came out `true`. Two reducible polynomials of degree 128
+  make it `false`, checked beside it.
+- **Does not say:** anything about irreducibility by itself; `gcm_poly_irreducible` is the theorem that uses it.
+- **Rests on:** `benOrGo`, `mulmod`, `egcd`, `gcmPoly`; the kernel's and each checker's big-number arithmetic (the Nat
+  extensions), part of the trusted base for this theorem and for the ones that use it.
+
+### `Irl.gcm_poly_irreducible`
+
+```lean
+theorem gcm_poly_irreducible : Irreducible gcmPoly := by
+```
+
+- **Claim:** C17: x^128 + x^7 + x^2 + x + 1 is irreducible over GF(2), so GF(2^128) is a field. It is IRL-002's
+  statement (`OP002.Target` is `Irreducible2 gcmPoly`).
+- **Reads as:** gcmPoly, the bits of x^128 + x^7 + x^2 + x + 1 (bit 128, and 135 below it), is greater than 1, and
+  whenever `pmul a b = gcmPoly`, a = 1 or b = 1.
+- **Does not say:** that gcmPoly is the polynomial field.js reduces by: the MAC and AMD vectors in Irl/Vectors.lean,
+  computed by field.js and recomputed by `mulmod gcmPoly`, are the check that it is, with SPARK's proof of the
+  multiplication (C5).
+- **Rests on:** `gcm_benor_test` through `benOrGo_spec` and `egcd_spec`; `log2_pmul` and `exists_irreducible_factor`
+  (a factorization has a factor of degree at most 64, and that factor an irreducible factor); `x_pow_two_pow_dvd`
+  (IRL-001); `frob_gcm_eq_prem` (the squaring loop computes x^(2^d) mod gcmPoly).
+
+### `Irl.mulmod_gcm_inv_of_ne_zero`
+
+```lean
+theorem mulmod_gcm_inv_of_ne_zero (x : Nat) (hx0 : x ≠ 0) (hx : x < 2 ^ 128) :
+    mulmod gcmPoly x (pinv gcmPoly x) = 1 := by
+```
+
+- **Claim:** C28; IRL-003 (`OP003.Target` asks for some inverse below 2^128; this names it).
+- **Reads as:** for every nonzero x below 2^128, Gcm.lean's `mulmod gcmPoly x (pinv gcmPoly x)` is 1:
+  `mulmod_gcm_inv` with its hypothesis discharged by `gcm_poly_irreducible`.
+- **Does not say:** how field.js inverts, if it does; `pinv` is Euclid's algorithm in Lean.
+- **Rests on:** `mulmod_gcm_inv`, `gcm_poly_irreducible`.
+
+### `Irl.mac_pad_security_gcm`
+
+```lean
+theorem mac_pad_security_gcm (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' : ∀ b ∈ m', b < 256)
+    (hl : m.length < 2 ^ 128) (hl' : m'.length < 2 ^ 128) (t t' : GF128) (hdiff : m ≠ m' ∨ t' ≠ t) :
+    macPadConditional allGF128 allGF128 (blocksF m) t (blocksF m') t'
+      ≤ ((max (blocksOf m).length (blocksOf m').length : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C28 (and C25): F6.3 for mac.js on byte messages over the code's own GF(2^128), nothing assumed about the
+  field.
+- **Reads as:** `mac_pad_security_bytes` with the `GcmIrreducible` instance this file provides (`gcmIrreducible`, from
+  `gcm_poly_irreducible`): the same statement with no class hypothesis.
+- **Does not say:** that (k, r) is drawn uniformly and used once (C18), which makes the fraction the forger's
+  probability; that mac.js is `macTagMod ∘ blocksOf` beyond the sixteen vectors and SPARK's twin (C3, C5, C23).
+- **Rests on:** `mac_pad_security_bytes`, `gcmIrreducible`.
+
+## What no theorem here says
+
+- That the JavaScript is the mathematics: SPARK proves the code is the construction (sections 12 to 16) and runs
+  beside the JavaScript; the vectors pin the Lean loops and the Lean splitting to the code's outputs on real bytes
+  and elements. The generic theorems and the Lean loops are now joined by theorems (Irl/GF128.lean: `hornerFold_val`,
+  `blocksF_differ`, `macView_bytes`), and since Irl/BenOr.lean with nothing assumed about the field (gcmPoly is proved
+  irreducible, C17); what is still read, not proved, is that field.js and mac.js are those loops beyond the sixteen
+  vectors.
+- That k, r and x are uniform and used once (the key book), or that the one-time constructions are composed
+  safely (docs/tetelestai.md, docs/kintsugi.md). The pad and threshold theorems count solutions — one pad per
+  (hash, tag), one polynomial per (shares, secret); the uniform draw that turns a count into a probability is
+  C18, and stays outside Lean.
+- That Rabin's criterion holds (the irreducibility it was cited for is proved by Ben-Or's test instead), or that
+  locality holds on the infinite tree: cited and argued, respectively.

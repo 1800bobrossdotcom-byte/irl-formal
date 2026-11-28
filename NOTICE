@@ -1,0 +1,7 @@
+IRL formal proofs: Tetelestai's mathematics
+Copyright 2026 the IRL authors (https://irl.ing)
+
+This product includes work adapted from secmesh-pqsi (https://github.com/0thernes/secmesh-pqsi),
+lean/SecMeshPQSI/InfoTheoretic.lean, Copyright (c) 2026 Alexander S. Donahue, licensed under the
+Apache License, Version 2.0. lean/Irl/Field.lean adapts its SimpleField axioms, helper lemmas, evalPoly,
+divByLinear (synthetic division) and root-count induction, lightly renamed.

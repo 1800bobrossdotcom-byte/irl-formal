@@ -1,0 +1,67 @@
+# Checks this repository from nothing but the pinned releases: builds the Lean proofs, checks every theorem's axioms,
+# replays the exported environment through the external checkers Lean ships, has Lean's comparator judge the open
+# problems' solutions and guards in a bubblewrap sandbox, and proves the SPARK code with GNATprove.
+# A pass shows the proofs check as written. It isn't a review of what the statements say (lean/AUDIT.md).
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lean 4.35.0, checked against its pinned SHA-256
+        run: |
+          sudo apt-get install -y zstd bubblewrap
+          curl -sSL -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux.tar.zst
+          echo "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d  lean.tar.zst" | sha256sum -c -
+          mkdir -p ~/.lean4 && tar --zstd -xf lean.tar.zst -C ~/.lean4 && rm lean.tar.zst
+          echo "$HOME/.lean4/lean-4.35.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build (Lean's kernel checks every proof)
+        working-directory: lean
+        run: lake build
+      - name: Every theorem's axioms
+        run: node verify.mjs axioms
+      - name: Replay in the external checkers
+        working-directory: lean
+        run: |
+          lake env leanchecker Irl
+          lake env leanchecker-paranoid Irl
+          LEAN_PATH=.lake/build/lib/lean leanexport Irl > .lake/export.ndjson
+          con-leche --verified .lake/export.ndjson
+          con-ron --verified .lake/export.ndjson
+          printf '{"export_file_path":"%s","use_stdin":false,"permitted_axioms":["propext","Classical.choice","Quot.sound","Lean.trustCompiler","Lean.ofReduceBool","Lean.ofReduceNat"],"unpermitted_axiom_hard_error":false,"nat_extension":true,"string_extension":true}' "$PWD/.lake/export.ndjson" > nanoda.json
+          nanoda_bin nanoda.json
+          LEAN_ABORT_ON_PANIC=1 lean4lean --import .lake/export.ndjson
+          rm .lake/export.ndjson nanoda.json
+      # The comparator's sandbox needs unprivileged user namespaces, which Ubuntu 24.04 restricts through AppArmor.
+      - name: Allow the judge's sandbox
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
+          bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true
+      - name: The open problems' solutions and guards, judged
+        run: node verify.mjs judge
+
+  spark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: GNAT, gprbuild, and GNATprove 14.1.0-1 checked against its pinned SHA-256
+        run: |
+          sudo apt-get install -y gnat-13 gprbuild
+          curl -sSL -o gnatprove.tar.gz https://github.com/alire-project/GNAT-FSF-builds/releases/download/gnatprove-14.1.0-1/gnatprove-x86_64-linux-14.1.0-1.tar.gz
+          echo "f6ca6f8c214802b301cc7d9723f73fd088e26c4f0d80c7126993f27bf80494d4  gnatprove.tar.gz" | sha256sum -c -
+          mkdir -p ~/.spark && tar -xzf gnatprove.tar.gz -C ~/.spark && rm gnatprove.tar.gz
+          echo "$HOME/.spark/gnatprove-x86_64-linux-14.1.0-1/bin" >> "$GITHUB_PATH"
+      - name: Prove (every check, none justified by hand)
+        working-directory: spark
+        run: gnatprove -P tetelestai.gpr -j0 --report=statistics -u tetelestai_mac.adb tetelestai_amd.adb
+      - name: Build the program
+        working-directory: spark
+        run: gprbuild -P tetelestai.gpr

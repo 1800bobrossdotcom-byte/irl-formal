@@ -1,0 +1,342 @@
+{
+  "at": "2026-11-28T01:39:14.051Z",
+  "commit": "6e8fcc4cea22fabbc93db131ef5218446a3b2e09",
+  "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+  "archiveSha256": "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d",
+  "theorems": {
+    "Irl.poly_root_bound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.amd_offset_root_bound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.amdTag_spec": [],
+    "Irl.mac_offset_root_bound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.hornerFold_eq_macHash": [
+      "propext"
+    ],
+    "Irl.costE_le": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.costF_le": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.curved_ads_gauss_bonnet_subcritical": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.curved_ads_supercritical_pinch_deficit": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.pinch_deficit_neg": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.curved_ads_gauss_bonnet": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.gcm_poly_irreducible_test": [
+      "propext"
+    ],
+    "Irl.mac_forgery_probability": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.amd_tamper_probability": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_forgery_probability_gf128": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.amd_tamper_probability_gf128": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.shamir_interpolation": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.shamir_uniqueness": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.shamir_secrecy": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.pad_exists": [],
+    "Irl.pad_unique": [],
+    "Irl.pad_count": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.blocksOf_injective": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.blocks_differ": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_tag_hides_key": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.macPadConditional_eq": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_pad_security": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_pad_security_gf128": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.pmul_comm": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.pmul_assoc": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.pmul_xor_left": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.pmul_xor_right": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.pmul_one_left": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.pmul_one_right": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.pdivmod_spec": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.prem_unique": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.pmulmod_assoc": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mulmod_eq_pmulmod": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mulmod_gcm_assoc": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mulmod_gcm_comm": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mulmod_gcm_xor": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mulmod_gcm_one": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.egcd_spec": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.pmulmod_inv": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mulmod_gcm_inv": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.hornerFold_val": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.blocksF_differ": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.macView_bytes": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_pad_security_bytes": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.gauss_bonnet_mixed": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.pinch_deficit_mixed": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.fermat": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.x_pow_two_pow_dvd": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.gcm_benor_test": [
+      "propext"
+    ],
+    "Irl.gcm_poly_irreducible": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mulmod_gcm_inv_of_ne_zero": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_pad_security_gcm": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "export": {
+    "declarations": 58792,
+    "own": {
+      "declarations": 870,
+      "theorems": 632,
+      "definitions": 232,
+      "inductives": 6
+    }
+  },
+  "kernels": {
+    "leanchecker": {
+      "ok": true,
+      "ms": 9207
+    },
+    "leanchecker-paranoid": {
+      "ok": true,
+      "ms": 12219
+    },
+    "con-leche": {
+      "ok": true,
+      "ms": 37584
+    },
+    "con-ron": {
+      "ok": true,
+      "ms": 20450
+    },
+    "nanoda": {
+      "ok": true,
+      "ms": 66445
+    },
+    "lean4lean": {
+      "ok": true,
+      "ms": 124751
+    }
+  },
+  "register": {
+    "judge": "lake comparator --paranoid",
+    "sandbox": "bubblewrap 0.9.0",
+    "solutions": [
+      "IRL.Targets.OP001.solves",
+      "IRL.Targets.OP002.solves",
+      "IRL.Targets.OP003.solves",
+      "IRL.Targets.OP004.solves",
+      "IRL.Targets.OP005.solves",
+      "IRL.Targets.OP006.solves",
+      "IRL.Targets.OP007.solves"
+    ],
+    "guards": [
+      "IRL.Targets.Guards.op001_hypothesis_met",
+      "IRL.Targets.Guards.op001_needs_irreducible",
+      "IRL.Targets.Guards.op002_near_miss_reducible",
+      "IRL.Targets.Guards.op002_near_miss_divisible_by_x",
+      "IRL.Targets.Guards.op003_zero_has_no_inverse",
+      "IRL.Targets.Guards.op005_instance",
+      "IRL.Targets.Guards.op005_needs_uniform",
+      "IRL.Targets.Guards.op006_instance",
+      "IRL.Targets.Guards.op006_naive_encoding_biased",
+      "IRL.Targets.Guards.op007_near_miss_and_zero"
+    ],
+    "kernels": [
+      "Lean paranoid",
+      "lean4lean",
+      "nanoda",
+      "con-leche",
+      "con-ron",
+      "Lean default"
+    ],
+    "refuses": [
+      "a different statement",
+      "an added axiom"
+    ],
+    "declarations": 2814
+  }
+}
