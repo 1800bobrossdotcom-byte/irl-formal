@@ -1,6 +1,7 @@
 # Checks this repository from nothing but the pinned releases: builds the Lean proofs, checks every theorem's axioms,
 # replays the exported environment through the external checkers Lean ships, has Lean's comparator judge the open
-# problems' solutions and guards in a bubblewrap sandbox, and proves the SPARK code with GNATprove.
+# problems' solutions and guards in a bubblewrap sandbox, proves the SPARK code with GNATprove, and builds and replays
+# cosmos/ on Mathlib.
 # A pass shows the proofs check as written. It isn't a review of what the statements say (lean/AUDIT.md).
 name: check
 
@@ -46,6 +47,41 @@ jobs:
           bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true
       - name: The open problems' solutions and guards, judged
         run: node verify.mjs judge
+
+  cosmos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lean 4.35.0, checked against its pinned SHA-256
+        run: |
+          sudo apt-get install -y zstd
+          curl -sSL -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux.tar.zst
+          echo "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d  lean.tar.zst" | sha256sum -c -
+          mkdir -p ~/.lean4 && tar --zstd -xf lean.tar.zst -C ~/.lean4 && rm lean.tar.zst
+          echo "$HOME/.lean4/lean-4.35.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Mathlib v4.35.0 at its pinned commit, and the compiled files these imports need
+        working-directory: cosmos
+        run: lake exe cache get .lake/packages/mathlib/Mathlib/Analysis/SpecialFunctions/Trigonometric/Basic.lean .lake/packages/mathlib/Mathlib/Data/Fintype/Card.lean
+      - name: Build (Lean's kernel checks every proof)
+        working-directory: cosmos
+        run: lake build
+      - name: Every theorem's axioms
+        run: node verify.mjs axioms cosmos
+      # The named theorems and everything they depend on, through Mathlib to Lean's core. The whole environment the
+      # imports bring in is about 300,000 declarations, more than nanoda can hold in a runner's memory.
+      - name: Replay in the external checkers
+        working-directory: cosmos
+        run: |
+          lake env leanchecker Cosmos
+          lake env leanchecker-paranoid Cosmos
+          lake env leanexport Cosmos -- $(node -p 'Object.keys(require("./results.json").theorems).join(" ")') > .lake/export.ndjson
+          con-leche --verified .lake/export.ndjson
+          con-ron --verified .lake/export.ndjson
+          printf '{"export_file_path":"%s","use_stdin":false,"permitted_axioms":["propext","Classical.choice","Quot.sound","Lean.trustCompiler","Lean.ofReduceBool","Lean.ofReduceNat"],"unpermitted_axiom_hard_error":false,"nat_extension":true,"string_extension":true}' "$PWD/.lake/export.ndjson" > nanoda.json
+          nanoda_bin nanoda.json
+          LEAN_ABORT_ON_PANIC=1 lean4lean --import .lake/export.ndjson
+          rm .lake/export.ndjson nanoda.json
 
   spark:
     runs-on: ubuntu-latest

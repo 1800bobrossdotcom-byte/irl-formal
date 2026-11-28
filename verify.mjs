@@ -3,6 +3,7 @@
 //
 //   node verify.mjs axioms   every theorem the record names is in the build and rests on at most Lean's three
 //                            standard axioms (propext, Classical.choice, Quot.sound): no sorry, nothing custom
+//   node verify.mjs axioms cosmos   the same for cosmos/ (run `lake build` in cosmos/ first)
 //   node verify.mjs judge    Lean's comparator judges every open-problem solution and every guard in targets/
 //                            against a challenge restating each statement unproved, in a bubblewrap sandbox, with
 //                            --paranoid (six kernels); then two planted bad solutions must each be refused
@@ -17,6 +18,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 const lean = new URL("./lean/", import.meta.url).pathname;
+const cosmos = new URL("./cosmos/", import.meta.url).pathname;
 const targets = new URL("./targets/", import.meta.url).pathname;
 const STANDARD = ["propext", "Classical.choice", "Quot.sound"];
 
@@ -138,15 +140,15 @@ function lakeBin() {
   return dirname(r.stdout.trim());
 }
 
-function axioms(bin) {
-  const record = JSON.parse(readFileSync(join(lean, "results.json"), "utf8"));
-  const r = spawnSync(join(bin, "lake"), ["env", "lean", "Check.lean"], { cwd: lean, encoding: "utf8", maxBuffer: 1 << 26 });
+function axioms(bin, dir = lean) {
+  const record = JSON.parse(readFileSync(join(dir, "results.json"), "utf8"));
+  const r = spawnSync(join(bin, "lake"), ["env", "lean", "Check.lean"], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 26 });
   const out = (r.stdout ?? "") + (r.stderr ?? "");
   if (r.status !== 0) throw new Error(`Check.lean failed:\n${out}`);
   let failed = 0;
   for (const name of Object.keys(record.theorems)) {
     const none = out.includes(`'${name}' does not depend on any axioms`);
-    const m = out.match(new RegExp(`'${name.replace(".", "\\.")}' depends on axioms: \\[([^\\]]*)\\]`));
+    const m = out.match(new RegExp(`'${name.replace(/\./g, "\\.")}' depends on axioms: \\[([^\\]]*)\\]`));
     const used = none ? [] : m ? m[1].split(",").map((s) => s.trim()) : null;
     const outside = used ? used.filter((a) => !STANDARD.includes(a)) : null;
     if (!used) console.log(`${name}: NOT FOUND by Check.lean`);
@@ -160,7 +162,7 @@ function axioms(bin) {
 }
 
 const command = process.argv[2];
-if (command === "axioms") process.exit(axioms(lakeBin()) ? 0 : 1);
+if (command === "axioms") process.exit(axioms(lakeBin(), process.argv[3] === "cosmos" ? cosmos : lean) ? 0 : 1);
 else if (command === "judge") {
   const bin = lakeBin();
   const v = judge({ bin, paranoid: true });
@@ -174,6 +176,6 @@ else if (command === "judge") {
   for (const x of refused) console.log(`${x.refused ? "ok" : "FAIL"}: the judge refuses a solution with ${x.why}`);
   process.exit(refused.every((x) => x.refused) ? 0 : 1);
 } else {
-  console.error("usage: node verify.mjs axioms | judge");
+  console.error("usage: node verify.mjs axioms [cosmos] | judge");
   process.exit(2);
 }

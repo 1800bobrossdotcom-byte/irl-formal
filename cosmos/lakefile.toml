@@ -1,0 +1,16 @@
+name = "cosmos"
+defaultTargets = ["Cosmos"]
+
+# Its own package, on Mathlib, so its declarations are counted apart from the Tetelestai library in formal/lean
+# (which uses Lean's core alone). COSMOS_SPEC.md says why.
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "Cosmos"
