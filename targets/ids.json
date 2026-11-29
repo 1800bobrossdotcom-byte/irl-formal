@@ -6,5 +6,8 @@
   "IRL-005": "mixing sources is uniform if one source is",
   "IRL-006": "fair dice give uniform bits",
   "IRL-007": "the Shamir library's field is a field",
-  "IRL-008": "what curvature says about a bot farm"
+  "IRL-008": "what curvature says about a bot farm",
+  "IRL-009": "the key book never spends a byte twice",
+  "IRL-010": "version 2's recycled hash key after failed tries",
+  "IRL-011": "many tags under fresh pads say nothing about the hash key"
 }

@@ -27,7 +27,10 @@ statements say what we claim. None of the mathematics is new.
   [`cosmos/AUDIT.md`](cosmos/AUDIT.md), and the post that explains it, [`cosmos/ARTICLE.md`](cosmos/ARTICLE.md).
 - **`targets/`**: IRL's numbered open problems as Lean statements (`Targets.lean`), the solutions to IRL-001 to IRL-007
   (`Solutions/`), and guards on the statements (`Guards.lean`): a witness that each one's hypotheses can be met, or a
-  near miss shown false. IRL-008 is open and has no statement here yet.
+  near miss shown false. IRL-008 to IRL-011 (a closed form for curvature on trees, and three statements about the
+  one-time key book) are stated and proved in IRL's own repository. Their statements were read a second time on
+  29 November 2026: none was found wrong, and one case outside IRL-010's model (a tag checked across two pads) is now
+  refused by the code. They are not here yet: they join this repository once a gate run has judged them.
 - **`spark/`**: the one-time MAC and the AMD check written again in SPARK and proved free of run-time errors, with
   their contracts, by GNATprove. IRL runs them beside its JavaScript on the same inputs. [`spark/README.md`](spark/README.md).
 - **`verify.mjs`**: checks every theorem's axioms, and has Lean's comparator judge the solutions and guards in a
