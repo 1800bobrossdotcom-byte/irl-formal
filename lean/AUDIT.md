@@ -24,7 +24,13 @@ code changed): all nine read true, `any_wrong_passes` with its comment narrowed 
 among the groups that passed; no overcorrection; still to say more exactly, and now said, in the ledger (C2, C4, C14,
 C16, C18, C25, C30) and the register (IRL-012 to 014): the independence and sampling conditions, that recovery without
 an untouched group isn't sure to refuse, and that the trust bound is per unit of trust crossing in, not per
-friendship.
+friendship. And it read those corrections (1 December 2026, the fourth reading that day): no statement withdrawn. It
+asked whether a recovery share whose point was changed still fits the fixed-offset model of `amd_offset_root_bound`
+and IRL-012. It doesn't. The statements are about offsets and are true; what the ledger and the register said they
+covered was wider than that, and working it out found two forgeries in `recoverReport`, neither a fault in a theorem
+(C4 and IRL-012 now say what is covered, what was closed and what is open). It also asked for the count in the
+recovery bound to be fixed before any group is checked, for Shamir's coefficients to be jointly uniform across the
+bytes, and for `quoted_injective` to be read over well-formed strings, since the code now makes them so first.
 
 ## Irl/Field.lean
 
@@ -1102,3 +1108,4 @@ theorem quoted_injective (s t : List Char) (h : quoted s = quoted t) : s = t := 
 - **Reads as:** if the quoted forms of s and t are equal, then s and t are equal.
 - **Does not say:** anything beyond the model (as above).
 - **Rests on:** `parse_quoted`.
+- **Outside reading of the corrections (1 December 2026):** true of scalar-value strings, as stated. moderation.js now makes the words well-formed before quoting (a lone surrogate becomes U+FFFD), and that step isn't injective on JavaScript's strings: two malformed ones can quote alike. The claim is about the words as quoted.
