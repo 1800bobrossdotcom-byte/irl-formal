@@ -67,9 +67,11 @@ paranoid mode), and four separate implementations of it (con-leche, con-ron, nan
 
 A pass means the proofs prove the statements as written, on Lean's three standard axioms at most. It doesn't mean the
 statements say what we claim: checkers accept a valid proof of a statement that misses the point just as readily.
-`lean/AUDIT.md` quotes every statement and reads it against its claim. **Its one reading so far is internal**, made by
-the same work that wrote the proofs; readings by IRL's founder and by someone outside are open. That outside reading is
-the step that matters most, and the reason this repository is public.
+`lean/AUDIT.md` quotes every statement and reads it against its claim. **It has been read twice**: by the same work
+that wrote the proofs, and on 1 December 2026 by an AI-assisted reading from outside that work, which found no fault in
+the mathematics and thirteen places where a claim said more than its statement, since corrected (each correction is
+under its theorem). Readings by IRL's founder and by a person outside are still open. A person's outside reading is the step that
+matters most, and the reason this repository is public.
 
 The proofs are about Lean's model of IRL's code, not the code. That the JavaScript computes the model rests on tests:
 sixteen vectors from the code, which the kernel recomputes, and the SPARK programs agreeing with it on every input

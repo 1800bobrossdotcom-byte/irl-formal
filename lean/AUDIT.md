@@ -9,9 +9,15 @@ drift from the proofs; the readings are a person's, and they are dated and signe
 
 The practice is Alexander S. Donahue's archive's statement-fidelity audit (November 2026), read from his result
 sheet and adopted. Cycle 1 below was written by the session that wrote the proofs — the least independent reader
-there is. Cycle 2 is the owner's, cycle 3 a stranger's; both lines are open until signed.
+there is. Cycle 2 is the owner's, cycle 3 a stranger's.
 
-Readings: cycle 1 — the proofs' own session, 27 November 2026. Cycle 2 — the owner: pending. Cycle 3 — outside: pending.
+Readings: cycle 1 — the proofs' own session, 27 November 2026. Cycle 2 — the owner: pending. Cycle 3 — outside:
+1 December 2026, an AI-assisted reading from outside this work, which the owner commissioned, of the 60 statements,
+the definitions they rest on, the ledger rows they cite and the code they model (with the public irl-formal for
+definitions the packet left out), given without cycle 1's reading so as not to steer it. It didn't replay the proofs.
+47 read true, 12 true with corrections, and one claim line said more than its statement (`gcm_poly_irreducible_test`,
+corrected below); no mathematical fault. Each correction is under its theorem ("Outside reading") and in the ledger;
+the further theorems it asked for are proposed, not yet built.
 
 ## Irl/Field.lean
 
@@ -74,6 +80,7 @@ theorem amd_offset_root_bound
   job); that the attacker's offset is independent of x — the statement quantifies over fixed (s', a, c), which is
   the model of an attacker who doesn't know x; anything for even d (`blocksFor` in shares.js makes d odd, and the
   proof needs it: with the hypothesis removed the build fails).
+- **Outside reading (1 December 2026):** true with a correction. The offset must be fixed independently of x, not only chosen by someone who doesn't know all of x: partial knowledge of x could be enough to aim it. The statement fixes s, s′, a and c before counting x, which is that model; C4 now says so.
 - **Rests on:** `amdTag`, `PairwiseNeq`, `char2` as a hypothesis (true in GF(2^128): a + a = 0).
 
 ## Irl/Mac.lean
@@ -113,6 +120,7 @@ theorem mac_offset_root_bound
   counts with a differing block), carried as the hypothesis and checked by `tests/tetelestai.test.js`; anything
   about the pad r, which cancels in the difference and is why the tag offset is what the forger chooses; that the
   key is uniform or used once.
+- **Outside reading (1 December 2026):** true with corrections. The hypothesis keeps the difference polynomial nonzero; it is not "the block lists differ", since lists that differ only by leading zero blocks are one polynomial (Blocks.lean's length block rules that out for byte messages). And the bound is max(L, L′)/2^128, which "L/2^128" in the ledger and the code's comments shortened; both now say which L.
 - **Rests on:** `hornerFold`, `coeff`, `PairwiseNeq`.
 
 ## Irl/Curvature.lean
@@ -155,6 +163,7 @@ theorem curved_ads_gauss_bonnet_subcritical (w p : Rat) (hw : 0 < w) (hp : 2 ≤
 - **Does not say:** that edges further out are unchanged (that is locality: argued in docs/formal.md and checked
   exactly on balls by the test, not stated in Lean); that p is a whole number (the Rat form takes any p ≥ 2; the
   Nat form below is the tree's).
+- **Outside reading (1 December 2026):** true with a correction. `integrated` already chooses which edges change (the re-weighted edge and its 2p neighbours); that every other edge of the infinite tree is unchanged is argued, not proved here. The minima rest on `costE_le` and `costF_le` together with `costE_achieved` and `costF_achieved` in the source. A curvature identity on a tree is not a bot detector's accuracy.
 - **Rests on:** `integrated`, `kappaE`, `kappaF`, `kappaAdS`, `costE`, `costF`.
 
 ### `Irl.curved_ads_supercritical_pinch_deficit`
@@ -168,6 +177,7 @@ theorem curved_ads_supercritical_pinch_deficit (w p : Rat) (hw : 0 < w) (hp : 2 
 - **Reads as:** for w > p the same integrated change equals −2(w − p)/(w + p). With w = e^(−σ) this is the sheet's
   −2(e^(−σ) − p)/(e^(−σ) + p).
 - **Does not say:** anything about the holographic reading of the formula; see the subcritical note on locality.
+- **Outside reading (1 December 2026):** true with a correction: the same boundary as the subcritical case (the edges `integrated` counts are chosen by its definition; locality on the infinite tree is argued).
 - **Rests on:** as above.
 
 ### `Irl.pinch_deficit_neg`
@@ -190,6 +200,7 @@ theorem curved_ads_gauss_bonnet (w : Rat) (p : Nat) (hw : 0 < w) (hp : 2 ≤ p) 
 - **Claim:** C20: both regimes in one line, for a branching number p ≥ 2 as a natural number.
 - **Reads as:** the two theorems above, with p the tree's actual p.
 - **Does not say:** more than they do.
+- **Outside reading (1 December 2026):** true with a correction: the same boundary as its two regimes.
 
 ## Irl/Gcm.lean
 
@@ -199,7 +210,7 @@ theorem curved_ads_gauss_bonnet (w : Rat) (p : Nat) (hw : 0 < w) (hp : 2 ≤ p) 
 theorem gcm_poly_irreducible_test : rabin128 gcmPoly = true := by
 ```
 
-- **Claim:** C17: x^128 + x^7 + x^2 + x + 1 is irreducible, so GF(2^128) is a field.
+- **Claim:** a record toward C17, not C17 itself: Rabin's test computed for GCM's polynomial, its criterion cited. C17's irreducibility is `gcm_poly_irreducible` (Irl/BenOr.lean).
 - **Reads as:** the kernel computed `rabin128 gcmPoly` — x^(2^128) ≡ x and gcd(f, x^(2^64) + x) = 1 over GF(2),
   on bit-polynomials — and it came out `true`.
 - **Does not say:** that passing Rabin's test makes a polynomial irreducible. That is Rabin's criterion (Rabin
@@ -207,6 +218,7 @@ theorem gcm_poly_irreducible_test : rabin128 gcmPoly = true := by
   (Irl/BenOr.lean, `gcm_poly_irreducible`), so C17 is `lean`; this computation stays as the record of Rabin's test. It also rests on
   `gcmPoly` being the polynomial field.js reduces by (bit 128, then 135): the MAC and AMD vectors in
   Irl/Vectors.lean, computed by field.js and recomputed by `mulmod gcmPoly`, are the check that it is.
+- **Outside reading (1 December 2026):** its claim line said more than its statement: it records that a computation came out true, not Rabin's criterion. The claim line above is corrected; C17's irreducibility is `gcm_poly_irreducible` (Irl/BenOr.lean).
 - **Rests on:** `rabin128`, `frob`, `pgcd`, `pmod`, `mulmod`, `gcmPoly`; the kernel's and each checker's
   big-number arithmetic (the Nat extensions), which is part of the trusted base for this theorem alone.
 
@@ -340,6 +352,7 @@ theorem shamir_secrecy (k : Nat) (shares : List (F × F)) (hk : shares.length + 
   that shamir-secret-sharing's code is this construction (C15, an audited library; it works in GF(2^8), one byte at a
   time, and this theorem holds in any field, GF(2^8) included); anything when two shares sit at one x or a share sits
   at x = 0 (excluded by hypothesis, and refused by the code).
+- **Outside reading (1 December 2026):** true with corrections. It is stated for exactly k − 1 shares; a smaller set is a marginal of that case under the uniform draw, which isn't this statement. And every secret having one consistent polynomial is a count: it is "says nothing" only with the coefficients drawn uniformly and independently of the secret (C18). C14 now says so.
 - **Rests on:** `newton_spec` (the point (0, s) prepended to the shares and fitted), `shamir_uniqueness`.
 
 ## Irl/Pad.lean
@@ -447,6 +460,7 @@ theorem macPadConditional_eq (keys pads : List F) (hp : PairwiseNeq pads) (hall 
   it), so the tag rules out no key.
 - **Does not say:** that r is uniform, which is what makes "consistent with every key" into "independent of k"
   (ledger C18); anything about k being used for a second message (F6.2's job).
+- **Outside reading (1 December 2026):** true with a correction. It counts the consistent (k, r) states in total, which equals the number of keys; that each key has exactly one consistent pad follows from Pad.lean's `pad_exists` and `pad_unique`, not from this statement alone. The security reading also needs k and r drawn independently, not only each uniform; C25 now says so.
 - **Rests on:** `pad_exists`, `pad_unique` (Irl/Pad.lean), `filter_length_one`, induction on `keys` (`view_count`).
 
 ### `Irl.macPadConditional_eq`
@@ -463,6 +477,7 @@ theorem macPadConditional_eq (keys pads : List F) (hp : PairwiseNeq pads) (hall 
   (Irl/Probability.lean): the fraction of keys k with hornerFold k 0 bs' = hornerFold k 0 bs + (t' − t). This is
   why the MAC theorems may let the forger choose Δ freely: Δ is t' − t, and the pad cancels.
 - **Does not say:** anything about the sizes of the two fractions; it is an identity of two rationals.
+- **Outside reading (1 December 2026):** true as an equality of rational expressions. With no keys its denominator is 0 (Lean's division gives 0), so it is a conditional probability only for a nonempty key list, which `mac_pad_security` assumes.
 - **Rests on:** `both_count` and `view_count` (each key contributes one state to the view and, if it fits the offset,
   one state to the forgery), `pad_shift` and `pad_shift_inv` (the field algebra of one pad).
 
@@ -835,6 +850,7 @@ theorem gauss_bonnet_mixed (w : Rat) (m n : Nat) (hw : 0 < w) (hm : 2 ≤ m) (hn
   m = n = p the statement is Curvature.lean's (`integrated2_regular`).
 - **Does not say:** that no other edge of the tree moves — that is the note's Theorem 5(a), proved on paper, and the
   solver's measurement; anything about weights elsewhere in the tree.
+- **Outside reading (1 December 2026):** true with a correction: the same locality boundary as the regular tree's theorem; it is about the defined local transport and integrated change, not a whole weighted tree instantiated and checked, and real social graphs have cycles and communities a tree hasn't.
 - **Rests on:** `costE2_le`, `costE2_achieved`, `costF2_le`, `costF2_achieved` (primal–dual certificates of the two
   transport costs), `side_identity`, `unit_identity`, `combine`, `combine_deficit`, `gauss_bonnet_mixed_subcritical`,
   `pinch_deficit_mixed`.
@@ -851,6 +867,7 @@ theorem pinch_deficit_mixed (w m n : Rat) (hw : 0 < w) (hm : 2 ≤ m) (hn : 2 �
 - **Reads as:** as `gauss_bonnet_mixed`, for real m, n ≥ 2 with mn < w²; `pinch_deficit_mixed_neg` says the value is
   negative.
 - **Does not say:** anything about the subcritical regime.
+- **Outside reading (1 December 2026):** true with a correction: the same boundary as `gauss_bonnet_mixed`.
 - **Rests on:** `kappaE2_supercritical`, `kappaE2_one`, `side_identity`, `unit_identity`, `combine_deficit`,
   `neg_two_div`.
 
@@ -981,6 +998,7 @@ theorem quoted_no_angle (s : List Char) : '<' ∉ quoted s ∧ '>' ∉ quoted s 
   checked there and in tests/comment-review.test.js, not a proof of the JavaScript); anything about lone UTF-16
   surrogates, which the model's `Char` can't hold; that a reviewer can't be steered by plain words (it says no tag
   or `<|…|>` token can be spelled, which is the special-token attack, nothing more).
+- **Outside reading (1 December 2026):** true with corrections. It is escaping, not immunity to prompt injection: no tag or `<|…|>` token can be spelled from `<` and `>`, but plain words can still try to steer a model, and the tokenizer is outside the model. It is over strings of Unicode scalar values, and moderation.js passes strings only. C30 and moderation.js's comments now say so.
 - **Rests on:** `quoted`, `stringify`, `jsonEsc`, `replaceAll`, `hexChar`.
 
 ### `Irl.parse_quoted`
@@ -997,6 +1015,7 @@ theorem parse_quoted (s rest : List Char) : parse (quoted s ++ rest) = some (s, 
 - **Does not say:** that the reviewer reads JSON this way (it says the quoting is undone by a strict reader and ends
   where it should, so words can't run on past their quote); anything about escapes the model reader refuses (it is
   stricter than JSON: no surrogate escapes), which quoting never writes.
+- **Outside reading (1 December 2026):** true with a correction: `parse` reads this encoder's output (it refuses escapes quoting never writes, such as `\u` escapes at or above U+D800); it is not a full JSON string parser.
 - **Rests on:** `quoted`, `parse`, `parseBody`, `hex4`, `hexVal`, `shortEsc`.
 
 ### `Irl.quoted_injective`
