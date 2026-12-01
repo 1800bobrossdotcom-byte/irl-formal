@@ -832,6 +832,55 @@ theorem mac_pad_security_bytes [GcmIrreducible] (m m' : List Nat) (hb : ∀ b �
 - **Rests on:** `mac_pad_security_gf128` (Irl/OneTime.lean), `blocksF_differ`, the `allGF128` lemmas (proved for every
   size n, so nothing ever looks inside the list of 2^128 elements).
 
+### `Irl.gf128_char2`
+
+```lean
+theorem gf128_char2 : ∀ b : GF128, b + b = 0 := by
+```
+
+- **Claim:** C4 (its hypothesis): GF(2^128) as the code computes it has characteristic 2, which the AMD bound needs.
+- **Reads as:** for every element b of GF128 (the numbers below 2^128 with XOR as addition), b + b = 0.
+- **Does not say:** anything about multiplication; it needs no irreducibility (addition is XOR).
+- **Rests on:** `GF128`, its `Add` and `Zero` (Irl/GF128.lean).
+
+### `Irl.amdTag_val`
+
+```lean
+theorem amdTag_val [GcmIrreducible] (s : List GF128) (x : GF128) :
+    (amdTag s x).val = amdTagMod gcmPoly (s.map Subtype.val) x.val := by
+```
+
+- **Claim:** C4, C28: the AMD tag the bound is about is the loop Lean computes on the numbers, `amdTagMod gcmPoly`, which the vectors (Irl/Vectors.lean) pin to shares.js's output.
+- **Reads as:** for any list s of GF128 elements and any x, the number under `amdTag s x` (Amd.lean's x^(d+2) + s_1·x + … + s_d·x^d, in the field GF128 makes under the irreducibility class) equals `amdTagMod gcmPoly` run on the numbers of s and x.
+- **Does not say:** that shares.js is `amdTagMod` beyond the vectors (that is the vectors, C23, and the tests); anything about the byte encoding of s (the length byte and the padding to d odd blocks are shares.js's `amdEncode`, read, not proved here).
+- **Rests on:** `amdTag`, `amdTag_spec`, `amdTagMod`, `powF`, `powmod`, `mulmod_gcm_comm`, the field instance under `GcmIrreducible`.
+
+### `Irl.amdPasses_val`
+
+```lean
+theorem amdPasses_val [GcmIrreducible] (s s' : List GF128) (a c x : GF128) :
+    amdPasses s s' a c x = decide (amdTagMod gcmPoly (s'.map Subtype.val) (x.val ^^^ a.val) =
+      amdTagMod gcmPoly (s.map Subtype.val) x.val ^^^ c.val) := by
+```
+
+- **Claim:** C4: the tamper check of the bound is the check on numbers: the changed encoding's tag at x moved by a equals the true tag at x, XOR c.
+- **Reads as:** for any s, s′, a, c, x in GF128, `amdPasses s s′ a c x` (the generic check, `amdTag s′ (x + a) = amdTag s x + c`) is true exactly when `amdTagMod gcmPoly` on s′'s numbers at x XOR a equals `amdTagMod gcmPoly` on s's numbers at x, XOR c.
+- **Does not say:** how an attacker's change to written shares becomes such an offset (Shamir's linearity, read in IRL-012, not proved here); that shares.js compares the tag's bytes this way (the code's `amdDecode`, read).
+- **Rests on:** `amdTag_val`, `GF128.val_add`, `Subtype.ext_iff`.
+
+### `Irl.amd_tamper_security_field`
+
+```lean
+theorem amd_tamper_security_field [GcmIrreducible] (d : Nat) (hodd : d % 2 = 1) (s s' : List GF128)
+    (hs : s.length = d) (hs' : s'.length = d) (a c : GF128) (hoff : ¬(s' = s ∧ a = 0 ∧ c = 0)) :
+    amdTamperProbability allGF128 s s' a c ≤ ((d + 1 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C4: F6.5 with x drawn from all of GF(2^128) as the code computes it, under gcmPoly's irreducibility.
+- **Reads as:** with `GcmIrreducible`, for d odd, s and s′ of d elements each, and a, c with (s′, a, c) not (s, 0, 0), the fraction of all 2^128 elements x at which `amdPasses s s′ a c x` holds is at most (d + 1)/2^128.
+- **Does not say:** that x is drawn uniformly, or that the change was fixed independently of x (both the model, C18 and C4); it assumes irreducibility, which `amd_tamper_security_gcm` discharges.
+- **Rests on:** `amd_tamper_probability_gf128`, `gf128_char2`, `allGF128_pairwiseNeq`, `allGF128_length`.
+
 ## Irl/CurvatureTrees.lean
 
 ### `Irl.gauss_bonnet_mixed`
@@ -965,6 +1014,19 @@ theorem mac_pad_security_gcm (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' 
 - **Does not say:** that (k, r) is drawn uniformly and used once (C18), which makes the fraction the forger's
   probability; that mac.js is `macTagMod ∘ blocksOf` beyond the sixteen vectors and SPARK's twin (C3, C5, C23).
 - **Rests on:** `mac_pad_security_bytes`, `gcmIrreducible`.
+
+### `Irl.amd_tamper_security_gcm`
+
+```lean
+theorem amd_tamper_security_gcm (d : Nat) (hodd : d % 2 = 1) (s s' : List GF128) (hs : s.length = d)
+    (hs' : s'.length = d) (a c : GF128) (hoff : ¬(s' = s ∧ a = 0 ∧ c = 0)) :
+    amdTamperProbability allGF128 s s' a c ≤ ((d + 1 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C4: F6.5 over the code's own GF(2^128), nothing assumed about the field.
+- **Reads as:** the same bound as `amd_tamper_security_field`, with GCM's polynomial proved irreducible (`gcmIrreducible`, Ben-Or) instead of assumed.
+- **Does not say:** that x is uniform and the change independent of it (C18, C4); anything about the byte encoding beyond the elements.
+- **Rests on:** `amd_tamper_security_field`, the instance `gcmIrreducible` (`gcm_poly_irreducible`).
 
 ## What no theorem here says
 

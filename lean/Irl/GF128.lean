@@ -13,7 +13,12 @@ gcmPoly is irreducible, carried as the class `GcmIrreducible`; Irl/BenOr.lean pr
   blocksF_differ     : two different byte messages give block lists in the shape the forgery bound asks for;
   macView_bytes      : the forger's view test is "macTagMod gcmPoly k r 0 (blocksOf m) = t", the function the vectors
                        pin to mac.js;
-  mac_pad_security_bytes : F6.3 for byte messages, the key and the pad drawn from all of GF(2^128).
+  mac_pad_security_bytes : F6.3 for byte messages, the key and the pad drawn from all of GF(2^128);
+  gf128_char2        : the field has characteristic 2, which the AMD bound needs;
+  amdTag_val         : Amd.lean's amdTag over GF128 is amdTagMod on the elements' numbers, the loop the vectors pin to
+                       shares.js;
+  amdPasses_val      : the tamper check, on those numbers;
+  amd_tamper_security_field : F6.5 with x drawn from all of GF(2^128).
 
 What stays outside Lean after this and Irl/BenOr.lean: that (k, r) is
 uniform and used once (the key book, C18), and that field.js and mac.js are the loops the vectors pin them to beyond
@@ -269,6 +274,84 @@ theorem mac_pad_security_bytes [GcmIrreducible] (m m' : List Nat) (hb : ∀ b �
     · exact Or.inr (Or.inr ht)
   exact mac_pad_security_gf128 allGF128 allGF128 allGF128_pairwiseNeq allGF128_length allGF128_pairwiseNeq
     allGF128_complete (blocksF m) (blocksF m') t t' hd
+
+/-! ### The AMD tag in GF(2^128) as the code computes it (the outside reading's AMD chain, 1 December 2026) -/
+
+/-- GF(2^128) has characteristic 2: an element added to itself is 0 (addition is XOR). -/
+theorem gf128_char2 : ∀ b : GF128, b + b = 0 := by
+  intro b
+  apply GF128.ext
+  rw [GF128.val_add, GF128.val_zero, Nat.xor_self]
+
+theorem powF_val [GcmIrreducible] (x : GF128) : ∀ n, (powF x n).val = powmod gcmPoly x.val n := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    show (x * powF x n).val = mulmod gcmPoly (powmod gcmPoly x.val n) x.val
+    rw [GF128.val_mul, mulmod_gcm_comm _ _ x.property (powF x n).property, ih]
+
+/-- Σ s_i · x^(n+i+1), the s part of the AMD tag from position n. -/
+def amdSum [GcmIrreducible] (x : GF128) : List GF128 → Nat → GF128
+  | [], _ => 0
+  | a :: t, n => a * powF x (n + 1) + amdSum x t (n + 1)
+
+theorem amdSum_eq [GcmIrreducible] (x : GF128) : ∀ (s : List GF128) (n : Nat),
+    amdSum x s n = powF x n * (x * evalPoly s x) := by
+  intro s
+  induction s with
+  | nil => intro n; show (0 : GF128) = powF x n * (x * 0); rw [sf_mul_zero, sf_mul_zero]
+  | cons a t ih =>
+    intro n
+    show a * powF x (n + 1) + amdSum x t (n + 1) = powF x n * (x * (a + x * evalPoly t x))
+    rw [ih (n + 1)]
+    show a * (x * powF x n) + (x * powF x n) * (x * evalPoly t x) = powF x n * (x * (a + x * evalPoly t x))
+    have h1 : a * (x * powF x n) = powF x n * (x * a) := by
+      rw [← SimpleField.mul_assoc, SimpleField.mul_comm a x, SimpleField.mul_comm (x * a) (powF x n)]
+    have h2 : (x * powF x n) * (x * evalPoly t x) = powF x n * (x * (x * evalPoly t x)) := by
+      rw [SimpleField.mul_comm x (powF x n), SimpleField.mul_assoc]
+    rw [SimpleField.left_distrib x, SimpleField.left_distrib (powF x n), h1, h2]
+
+theorem amdSum_fold [GcmIrreducible] (x : GF128) : ∀ (s : List GF128) (n acc : Nat),
+    (((s.map Subtype.val).zipIdx n).map (fun ⟨si, i⟩ => mulmod gcmPoly si (powmod gcmPoly x.val (i + 1)))).foldl
+      (fun acc t => acc ^^^ t) acc = acc ^^^ (amdSum x s n).val := by
+  intro s
+  induction s with
+  | nil => intro n acc; simp [amdSum, GF128.val_zero]
+  | cons a t ih =>
+    intro n acc
+    rw [List.map_cons, List.zipIdx_cons, List.map_cons, List.foldl_cons, ih (n + 1)]
+    show (acc ^^^ mulmod gcmPoly a.val (powmod gcmPoly x.val (n + 1))) ^^^ (amdSum x t (n + 1)).val
+      = acc ^^^ (a * powF x (n + 1) + amdSum x t (n + 1)).val
+    rw [GF128.val_add, GF128.val_mul, powF_val, Nat.xor_assoc]
+
+/-- **shares.js's AMD tag, as Lean computes it on real elements, is the AMD tag of the theorems**: for any s and x in
+GF(2^128), `amdTagMod gcmPoly` (the loop the vectors pin to shares.js) gives the value of `amdTag`. -/
+theorem amdTag_val [GcmIrreducible] (s : List GF128) (x : GF128) :
+    (amdTag s x).val = amdTagMod gcmPoly (s.map Subtype.val) x.val := by
+  unfold amdTagMod
+  rw [amdSum_fold x s 0, amdTag_spec, GF128.val_add, List.length_map, powF_val, amdSum_eq,
+    show powF x 0 = (1 : GF128) from rfl, SimpleField.one_mul, Nat.xor_comm]
+
+/-- **The tamper check, in the code's terms**: a changed encoding (s′, x moved by a, the tag by c) passes the AMD check
+at x exactly when the loop on the numbers says so. -/
+theorem amdPasses_val [GcmIrreducible] (s s' : List GF128) (a c x : GF128) :
+    amdPasses s s' a c x = decide (amdTagMod gcmPoly (s'.map Subtype.val) (x.val ^^^ a.val) =
+      amdTagMod gcmPoly (s.map Subtype.val) x.val ^^^ c.val) := by
+  unfold amdPasses
+  have h : (amdTag s' (x + a) = amdTag s x + c) ↔ (amdTagMod gcmPoly (s'.map Subtype.val) (x.val ^^^ a.val) =
+      amdTagMod gcmPoly (s.map Subtype.val) x.val ^^^ c.val) := by
+    rw [Subtype.ext_iff, GF128.val_add, amdTag_val, amdTag_val, GF128.val_add]
+  exact decide_eq_decide.mpr h
+
+/-- **F6.5 in GF(2^128) as the code computes it**: x drawn from all of GF(2^128), an encoding of d blocks (d odd), and a
+change fixed independently of x, not all three parts unchanged: it passes the check for at most d + 1 of the 2^128
+values of x. Under gcmPoly's irreducibility (Irl/BenOr.lean proves it: `amd_tamper_security_gcm`). -/
+theorem amd_tamper_security_field [GcmIrreducible] (d : Nat) (hodd : d % 2 = 1) (s s' : List GF128)
+    (hs : s.length = d) (hs' : s'.length = d) (a c : GF128) (hoff : ¬(s' = s ∧ a = 0 ∧ c = 0)) :
+    amdTamperProbability allGF128 s s' a c ≤ ((d + 1 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+  exact amd_tamper_probability_gf128 gf128_char2 d hodd s s' hs hs' a c hoff allGF128 allGF128_pairwiseNeq
+    allGF128_length
 
 /-- The kernel computes in the field's own terms: x · x^127 = x^7 + x^2 + x + 1, and x · x⁻¹ = 1. -/
 example : ((⟨2, by decide +kernel⟩ : GF128) * ⟨1 <<< 127, by decide +kernel⟩).val = 135 := by decide +kernel

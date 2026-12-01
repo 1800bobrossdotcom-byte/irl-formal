@@ -260,5 +260,14 @@ theorem mac_pad_security_gcm (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' 
       ≤ ((max (blocksOf m).length (blocksOf m').length : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
   exact mac_pad_security_bytes m m' hb hb' hl hl' t t' hdiff
 
+/-- **The AMD check, over the code's own GF(2^128), nothing assumed** (F6.5): for an encoding of d blocks, d odd, a
+change fixed independently of x (s′ for the message, a for x, c for the tag, not all three unchanged) passes the check
+for at most d + 1 of the 2^128 values of x; with x uniform, at most (d + 1)/2^128. The check is shares.js's, on the
+numbers (`amdPasses_val`); the uniform x is outside Lean (C18). -/
+theorem amd_tamper_security_gcm (d : Nat) (hodd : d % 2 = 1) (s s' : List GF128) (hs : s.length = d)
+    (hs' : s'.length = d) (a c : GF128) (hoff : ¬(s' = s ∧ a = 0 ∧ c = 0)) :
+    amdTamperProbability allGF128 s s' a c ≤ ((d + 1 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+  exact amd_tamper_security_field d hodd s s' hs hs' a c hoff
+
 end
 end Irl

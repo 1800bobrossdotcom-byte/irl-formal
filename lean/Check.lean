@@ -63,3 +63,8 @@ public import Irl
 #print axioms Irl.quoted_no_angle
 #print axioms Irl.parse_quoted
 #print axioms Irl.quoted_injective
+#print axioms Irl.gf128_char2
+#print axioms Irl.amdTag_val
+#print axioms Irl.amdPasses_val
+#print axioms Irl.amd_tamper_security_field
+#print axioms Irl.amd_tamper_security_gcm
