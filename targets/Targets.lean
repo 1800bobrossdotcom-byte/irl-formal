@@ -349,4 +349,62 @@ def Target : Prop :=
       w.sent.Pairwise Apart ∧ ∀ r ∈ w.sent, Inside len version r ∧ r.who = side ∧ ∀ q ∈ d₀, Apart r q
 end OP013
 
+namespace OP014
+/-! src/server/trust-graph.js `flowTrust`, the part that moves trust (docs/formal.md, TB1): `n` accounts, a
+friendship's weight `w i j` (0 for none; a friendship whose two people met irl weighs more), the trust each account
+starts with `t₀` (the seeds' shares), and a group `S` (a bot farm, or any group at all). Each step, an account hands
+all its trust to its friends in proportion to the friendships' weights, or keeps it when it has none; what an account
+ends with is the last two steps averaged. -/
+
+/-- A sum over the n accounts. -/
+def total (n : Nat) (f : Fin n → Rat) : Rat := ((List.finRange n).map f).sum
+
+/-- What an account's trust is shared out over: its friendships' weights added up (trust-graph.js `weighed`). -/
+def weighed (n : Nat) (w : Fin n → Fin n → Rat) (i : Fin n) : Rat := total n (w i)
+
+/-- What account i hands account j in one step, out of trust t: its trust times the friendship's part of its
+weights, or, when it has no friendship, all of it to itself. -/
+def flow (n : Nat) (w : Fin n → Fin n → Rat) (t : Fin n → Rat) (i j : Fin n) : Rat :=
+  if weighed n w i = 0 then (if i = j then t i else 0) else t i * w i j / weighed n w i
+
+/-- One step: each account gets what every account hands it. -/
+def step (n : Nat) (w : Fin n → Fin n → Rat) (t : Fin n → Rat) : Fin n → Rat :=
+  fun j => total n (fun i => flow n w t i j)
+
+/-- The trust after k steps. -/
+def after (n : Nat) (w : Fin n → Fin n → Rat) (t₀ : Fin n → Rat) : Nat → Fin n → Rat
+  | 0 => t₀
+  | k + 1 => step n w (after n w t₀ k)
+
+/-- What an account ends with after `steps` steps: the last two averaged, so that on a graph with two sides where the
+swing stops doesn't decide who has it (with no steps, what it started with). -/
+def final (n : Nat) (w : Fin n → Fin n → Rat) (t₀ : Fin n → Rat) (steps : Nat) (j : Fin n) : Rat :=
+  (after n w t₀ steps j + after n w t₀ (steps - 1) j) / 2
+
+/-- What S holds of trust t. -/
+def held (n : Nat) (S : Fin n → Bool) (t : Fin n → Rat) : Rat := total n (fun j => if S j then t j else 0)
+
+/-- What crossed into S in step k: everything an account outside S handed to one in it. -/
+def crossedAt (n : Nat) (w : Fin n → Fin n → Rat) (t₀ : Fin n → Rat) (S : Fin n → Bool) (k : Nat) : Rat :=
+  total n (fun i => if S i then 0 else total n (fun j => if S j then flow n w (after n w t₀ k) i j else 0))
+
+/-- trust-graph.js `crossed`: what S started with (0 for a group holding no seed), plus everything that crossed into
+it over the steps. -/
+def crossed (n : Nat) (w : Fin n → Fin n → Rat) (t₀ : Fin n → Rat) (S : Fin n → Bool) (steps : Nat) : Rat :=
+  held n S t₀ + ((List.range steps).map (crossedAt n w t₀ S)).sum
+
+/-- Trust is conserved, TB1: for friendships of any weights at least 0, any start at least 0, any group S and any
+number of steps, what S ends with is at most what crossed into it, however S is wired inside; and for any line L above
+0, at most crossed / L of S's accounts end with L or more. A score is the lower of an account's share and its mass
+(trust-graph.js), so an account over the line has a mass of at least the line: at most crossed ÷ line of a farm's
+accounts count, whatever its shape. -/
+def Target : Prop :=
+  ∀ (n : Nat) (w : Fin n → Fin n → Rat) (t₀ : Fin n → Rat) (S : Fin n → Bool) (steps : Nat),
+    (∀ i j, 0 ≤ w i j) → (∀ j, 0 ≤ t₀ j) →
+      held n S (final n w t₀ steps) ≤ crossed n w t₀ S steps ∧
+      ∀ L : Rat, 0 < L →
+        (((List.finRange n).filter (fun j => S j && decide (L ≤ final n w t₀ steps j))).length : Rat) * L ≤
+          crossed n w t₀ S steps
+end OP014
+
 end IRL.Targets

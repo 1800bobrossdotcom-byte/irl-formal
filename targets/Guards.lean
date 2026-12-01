@@ -170,6 +170,38 @@ theorem op013_send_before_save_spends_twice :
   intro h
   simp [OP009.Apart] at h
 
+/-! ### IRL-014: trust is conserved -/
+
+/-- Non-vacuity: two accounts with one friendship, the seed (2) outside S and its friend in it, one step. The
+hypotheses hold, 2 crosses in, and S ends with 1 (the last two steps, 2 and 0, averaged). -/
+theorem op014_hypotheses_met :
+    (∀ i j : Fin 2, (0 : Rat) ≤ (fun i j : Fin 2 => if i = j then (0 : Rat) else 1) i j) ∧
+      OP014.held 2 (fun j => decide (j = 1))
+          (OP014.final 2 (fun i j => if i = j then (0 : Rat) else 1) (fun i => if i = 0 then 2 else 0) 1) = 1 ∧
+      OP014.crossed 2 (fun i j => if i = j then (0 : Rat) else 1) (fun i => if i = 0 then 2 else 0)
+          (fun j => decide (j = 1)) 1 = 2 := by
+  decide +kernel
+
+/-- Adversarial: drop weights at least 0 and trust is made inside S. Account 1, in S and starting with 1, weighs
+its friendship with itself 2 and with account 0 −1: it hands itself 2, and S ends with 3/2, more than the 1 that
+crossed (all of it what S started with). -/
+theorem op014_needs_nonneg_weights :
+    OP014.held 2 (fun j => decide (j = 1))
+        (OP014.final 2 (fun i j => if i = 1 then (if j = 1 then (2 : Rat) else -1) else 0) (fun i => if i = 1 then 1 else 0) 1) =
+      3 / 2 ∧
+    OP014.crossed 2 (fun i j => if i = 1 then (if j = 1 then (2 : Rat) else -1) else 0) (fun i => if i = 1 then 1 else 0)
+        (fun j => decide (j = 1)) 1 = 1 := by
+  decide +kernel
+
+/-- Adversarial: `crossed` must count what S started with. S holding the seed (2) ends with 1, though nothing
+crossed into it from outside. -/
+theorem op014_start_counts :
+    OP014.held 2 (fun j => decide (j = 0))
+        (OP014.final 2 (fun i j => if i = j then (0 : Rat) else 1) (fun i => if i = 0 then 2 else 0) 1) = 1 ∧
+      ((List.range 1).map (OP014.crossedAt 2 (fun i j => if i = j then (0 : Rat) else 1) (fun i => if i = 0 then 2 else 0)
+          (fun j => decide (j = 0)))).sum = 0 := by
+  decide +kernel
+
 end IRL.Targets.Guards
 
 #print axioms IRL.Targets.Guards.op001_hypothesis_met
@@ -188,3 +220,6 @@ end IRL.Targets.Guards
 #print axioms IRL.Targets.Guards.op013_rules_send
 #print axioms IRL.Targets.Guards.op013_two_writers_spend_twice
 #print axioms IRL.Targets.Guards.op013_send_before_save_spends_twice
+#print axioms IRL.Targets.Guards.op014_hypotheses_met
+#print axioms IRL.Targets.Guards.op014_needs_nonneg_weights
+#print axioms IRL.Targets.Guards.op014_start_counts

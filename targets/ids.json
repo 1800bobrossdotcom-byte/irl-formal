@@ -11,5 +11,6 @@
   "IRL-010": "version 2's recycled hash key after failed tries",
   "IRL-011": "many tags under fresh pads say nothing about the hash key",
   "IRL-012": "detecting, not voting: a changed share is passed over",
-  "IRL-013": "one tab at a time: a key book open in many tabs"
+  "IRL-013": "one tab at a time: a key book open in many tabs",
+  "IRL-014": "trust is conserved: a farm counts at most what crossed into it"
 }

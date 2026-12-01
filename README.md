@@ -26,15 +26,16 @@ statements say what we claim. None of the mathematics is new.
   cosmological constant, and one moment fixing a reversible history. Physics enters only as the fields of one
   structure of measured values, each checked against its source. [`cosmos/README.md`](cosmos/README.md),
   [`cosmos/AUDIT.md`](cosmos/AUDIT.md), and the post that explains it, [`cosmos/ARTICLE.md`](cosmos/ARTICLE.md).
-- **`targets/`**: IRL's thirteen numbered open problems as Lean statements (`Targets.lean`), the solutions to IRL-001
-  to IRL-011 (`Solutions/`), and sixteen guards on the statements (`Guards.lean`): a witness that a statement's
+- **`targets/`**: IRL's fourteen numbered open problems as Lean statements (`Targets.lean`), the solutions to IRL-001
+  to IRL-011 (`Solutions/`), and nineteen guards on the statements (`Guards.lean`): a witness that a statement's
   hypotheses can be met, or a near miss shown false. IRL-008 to IRL-011 (a closed form for curvature on trees, and three
   statements about the one-time key book) were read a second time on 29 November 2026 and judged by IRL's gate on
   30 November: none was found wrong, and one case outside IRL-010's model (a tag checked across two pads) is now
   refused by the code. For those four, a reader who hadn't seen the register's statements wrote each again from the
   words and the code (`Audit/`), and each is proved from its solution (`AuditProofs/`). IRL-012 (recovery passes over a
-  changed share) and IRL-013 (a key book open in many tabs never sends a byte twice, with one tab at a time and the
-  record saved before a statement leaves) are stated here with their guards; their proofs are in IRL's own repository
+  changed share), IRL-013 (a key book open in many tabs never sends a byte twice, with one tab at a time and the
+  record saved before a statement leaves) and IRL-014 (trust is conserved: a group of accounts ends with at most the
+  trust that crossed into it, the bound IRL's bot defence rests on) are stated here with their guards; their proofs are in IRL's own repository
   and join this one once their statements have had a second reading and a gate run has judged them.
 - **`spark/`**: the one-time MAC and the AMD check written again in SPARK and proved free of run-time errors, with
   their contracts, by GNATprove. IRL runs them beside its JavaScript on the same inputs. [`spark/README.md`](spark/README.md).
