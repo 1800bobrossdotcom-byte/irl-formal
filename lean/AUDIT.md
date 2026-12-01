@@ -16,8 +16,15 @@ Readings: cycle 1 — the proofs' own session, 27 November 2026. Cycle 2 — the
 the definitions they rest on, the ledger rows they cite and the code they model (with the public irl-formal for
 definitions the packet left out), given without cycle 1's reading so as not to steer it. It didn't replay the proofs.
 47 read true, 12 true with corrections, and one claim line said more than its statement (`gcm_poly_irreducible_test`,
-corrected below); no mathematical fault. Each correction is under its theorem ("Outside reading") and in the ledger;
-the further theorems it asked for are proposed, not yet built.
+corrected below); no mathematical fault. Each correction is under its theorem ("Outside reading") and in the ledger; the
+further theorem it asked for, the AMD chain over the code's own field, is built (`gf128_char2`, `amdTag_val`,
+`amdPasses_val`, `amd_tamper_security_field`, `amd_tamper_security_gcm`). The same reader then read the corrections
+(1 December 2026, the nine theorems added since with their definitions, the corrected notes and ledger rows, and the
+code changed): all nine read true, `any_wrong_passes` with its comment narrowed to checks that only refuse or choose
+among the groups that passed; no overcorrection; still to say more exactly, and now said, in the ledger (C2, C4, C14,
+C16, C18, C25, C30) and the register (IRL-012 to 014): the independence and sampling conditions, that recovery without
+an untouched group isn't sure to refuse, and that the trust bound is per unit of trust crossing in, not per
+friendship.
 
 ## Irl/Field.lean
 
@@ -842,6 +849,7 @@ theorem gf128_char2 : ∀ b : GF128, b + b = 0 := by
 - **Reads as:** for every element b of GF128 (the numbers below 2^128 with XOR as addition), b + b = 0.
 - **Does not say:** anything about multiplication; it needs no irreducibility (addition is XOR).
 - **Rests on:** `GF128`, its `Add` and `Zero` (Irl/GF128.lean).
+- **Outside reading of the corrections (1 December 2026):** true; with the field structure, the characteristic the generic AMD bound needs.
 
 ### `Irl.amdTag_val`
 
@@ -854,6 +862,7 @@ theorem amdTag_val [GcmIrreducible] (s : List GF128) (x : GF128) :
 - **Reads as:** for any list s of GF128 elements and any x, the number under `amdTag s x` (Amd.lean's x^(d+2) + s_1·x + … + s_d·x^d, in the field GF128 makes under the irreducibility class) equals `amdTagMod gcmPoly` run on the numbers of s and x.
 - **Does not say:** that shares.js is `amdTagMod` beyond the vectors (that is the vectors, C23, and the tests); anything about the byte encoding of s (the length byte and the padding to d odd blocks are shares.js's `amdEncode`, read, not proved here).
 - **Rests on:** `amdTag`, `amdTag_spec`, `amdTagMod`, `powF`, `powmod`, `mulmod_gcm_comm`, the field instance under `GcmIrreducible`.
+- **Outside reading of the corrections (1 December 2026):** true, for every list of elements, not only the vectors' cases; it equates two Lean computations, so shares.js rests on the vectors and the tests, as said above.
 
 ### `Irl.amdPasses_val`
 
@@ -867,6 +876,7 @@ theorem amdPasses_val [GcmIrreducible] (s s' : List GF128) (a c x : GF128) :
 - **Reads as:** for any s, s′, a, c, x in GF128, `amdPasses s s′ a c x` (the generic check, `amdTag s′ (x + a) = amdTag s x + c`) is true exactly when `amdTagMod gcmPoly` on s′'s numbers at x XOR a equals `amdTagMod gcmPoly` on s's numbers at x, XOR c.
 - **Does not say:** how an attacker's change to written shares becomes such an offset (Shamir's linearity, read in IRL-012, not proved here); that shares.js compares the tag's bytes this way (the code's `amdDecode`, read).
 - **Rests on:** `amdTag_val`, `GF128.val_add`, `Subtype.ext_iff`.
+- **Outside reading of the corrections (1 December 2026):** true; it joins the whole acceptance check, not only the tag. Byte decoding, input checks and Shamir's reconstruction are outside it, as said above.
 
 ### `Irl.amd_tamper_security_field`
 
@@ -880,6 +890,7 @@ theorem amd_tamper_security_field [GcmIrreducible] (d : Nat) (hodd : d % 2 = 1) 
 - **Reads as:** with `GcmIrreducible`, for d odd, s and s′ of d elements each, and a, c with (s′, a, c) not (s, 0, 0), the fraction of all 2^128 elements x at which `amdPasses s s′ a c x` holds is at most (d + 1)/2^128.
 - **Does not say:** that x is drawn uniformly, or that the change was fixed independently of x (both the model, C18 and C4); it assumes irreducibility, which `amd_tamper_security_gcm` discharges.
 - **Rests on:** `amd_tamper_probability_gf128`, `gf128_char2`, `allGF128_pairwiseNeq`, `allGF128_length`.
+- **Outside reading of the corrections (1 December 2026):** true; it counts a fraction of the field's elements, which is a probability only with x uniform and the change independent of it.
 
 ## Irl/CurvatureTrees.lean
 
@@ -1027,6 +1038,7 @@ theorem amd_tamper_security_gcm (d : Nat) (hodd : d % 2 = 1) (s s' : List GF128)
 - **Reads as:** the same bound as `amd_tamper_security_field`, with GCM's polynomial proved irreducible (`gcmIrreducible`, Ben-Or) instead of assumed.
 - **Does not say:** that x is uniform and the change independent of it (C18, C4); anything about the byte encoding beyond the elements.
 - **Rests on:** `amd_tamper_security_field`, the instance `gcmIrreducible` (`gcm_poly_irreducible`).
+- **Outside reading of the corrections (1 December 2026):** true; "nothing assumed" is about the field's construction, not the protocol, which still needs x uniform (C18).
 
 ## What no theorem here says
 

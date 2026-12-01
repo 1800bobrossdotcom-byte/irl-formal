@@ -125,9 +125,11 @@ theorem wrong_group_bound {d : Nat} (char2 : ∀ b : F, b + b = 0) (hodd : d % 2
         unfold amdPasses at h
         exact of_decide_eq_true h)
 
-/-- The second reading's supplement (1 December 2026): whatever order the groups are tried in and whatever else the
-code checks, a wrong message can come back only where some group whose message isn't s passes the AMD check; the
-values of x where any such group passes number at most (number of groups) · (d + 1). No untouched group is needed. -/
+/-- The second reading's supplement (1 December 2026): whatever order the groups are tried in, and whatever else the
+code checks so long as those checks only refuse or choose among the groups that passed (code that changed or replaced
+what a group put back would need its own argument), a wrong message can come back only where some group whose message
+isn't s passes the AMD check; the values of x where any such group passes number at most (number of groups) · (d + 1).
+No untouched group is needed. -/
 theorem any_wrong_passes (char2 : ∀ b : F, b + b = 0) (d : Nat) (hodd : d % 2 = 1) (s : List F) (hs : s.length = d)
     (groups : List (List F × F × F)) (hlen : ∀ g ∈ groups, g.1.length = d) (xs : List F) (hpw : PairwiseNeq xs) :
     (xs.filter (fun x => groups.any (fun g => wrongPass s g x))).length ≤ groups.length * (d + 1) := by
