@@ -61,7 +61,7 @@ LEAN_ABORT_ON_PANIC=1 lean4lean --import .lake/export.ndjson
 
 ```json
 {"export_file_path":"/abs/path/lean/.lake/export.ndjson","use_stdin":false,
- "permitted_axioms":["propext","Classical.choice","Quot.sound","Lean.trustCompiler","Lean.ofReduceBool","Lean.ofReduceNat"],
+ "permitted_axioms":["propext","Classical.choice","Quot.sound"],
  "unpermitted_axiom_hard_error":false,"nat_extension":true,"string_extension":true}
 ```
 
@@ -77,13 +77,18 @@ From the repository root, with bubblewrap installed (`sudo apt-get install bubbl
 
 ```
 node verify.mjs judge
+node verify.mjs audit
 ```
 
 It has Lean's comparator judge every solution (`verify.mjs`, IRL's `scripts/lean-judge.mjs` with its paths changed): a project assembled in a temporary directory, a challenge restating each
 problem's `Target` with `sorry`, and `lake comparator --paranoid` in the sandbox. A pass ends with "Your solution is
 okay!" and six kernels accepting: Lean's own, its paranoid mode, lean4lean, nanoda, con-leche and con-ron. The
-same run judges the guards in `targets/Guards.lean`, then plants two bad solutions (a different statement, an
-added axiom) and checks the judge refuses both. Everything compiles with `autoImplicit` off (`lakefile.toml`).
+same run judges the guards in `targets/Guards.lean`, then plants three bad solutions (a different statement, an
+added axiom, a declaration added with Lean's kernel switched off) and checks the judge refuses each, and records which
+environment variables a solution's build can see. Everything compiles with `autoImplicit` off (`lakefile.toml`).
+`node verify.mjs audit` then checks the audit: IRL-008 to IRL-011 written again by a reader who hadn't seen the
+register's statements (`targets/Audit/`), each proved from its solution (`targets/AuditProofs/`), on Lean's standard
+axioms at most.
 
 ## What the theorems say
 
@@ -100,7 +105,9 @@ added axiom) and checks the judge refuses both. Everything compiles with `autoIm
   the summed curvature deficit at 0.
 - `Irl.curved_ads_supercritical_pinch_deficit`: for w > p the sum is -2(w - p)/(w + p).
 - `Irl.pinch_deficit_neg`: that deficit is a loss.
-- `Irl.curved_ads_gauss_bonnet`: both regimes in one statement, for a branching number p >= 2.
+- `Irl.curved_ads_gauss_bonnet`: both regimes in one statement, for a branching number p >= 2. (The name is the
+  source sheet's; its author withdrew the "Gauss–Bonnet" label on 27 November 2026.
+  The statement is a curvature sum, not the topological theorem.)
 - `Irl.gcm_poly_irreducible_test`: Rabin's test passes for x^128 + x^7 + x^2 + x + 1, computed by the kernel
   (`decide +kernel`, no `native_decide`).
 - `Irl.gcm_poly_irreducible`: x^128 + x^7 + x^2 + x + 1 is irreducible, by Ben-Or's test (`Irl.gcm_benor_test`, 64 gcds

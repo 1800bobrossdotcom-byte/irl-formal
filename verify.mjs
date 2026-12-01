@@ -6,14 +6,18 @@
 //   node verify.mjs axioms cosmos   the same for cosmos/ (run `lake build` in cosmos/ first)
 //   node verify.mjs judge    Lean's comparator judges every open-problem solution and every guard in targets/
 //                            against a challenge restating each statement unproved, in a bubblewrap sandbox, with
-//                            --paranoid (six kernels); then two planted bad solutions must each be refused
+//                            --paranoid (six kernels); then three planted bad solutions must each be refused, and it
+//                            lists the environment variables a solution's build can see
+//   node verify.mjs audit    the audit: IRL-008 to IRL-011 written again by a reader who hadn't seen the register's
+//                            statements (targets/Audit/), each proved from its solution (targets/AuditProofs/), on
+//                            the standard axioms at most
 //
 // Run `lake build` in lean/ first, with the release's bin directory on PATH (`lake` must be found).
 //
-// The judge below is IRL's scripts/lean-judge.mjs with only its two paths changed. The practice of judging a
+// The judge below is IRL's scripts/lean-judge.mjs with only its paths changed; the audit is IRL's scripts/targets.mjs's. The practice of judging a
 // submission against a trusted copy of its statement is bigospeedrun/verifier's; the tool is Lean's.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -44,7 +48,7 @@ export function solutionNames() {
 }
 
 /** `plant` replaces one solution file's text, to show the judge says no (`refusals` below). */
-export function judge({ bin, paranoid = true, plant = null }) {
+export function judge({ bin, paranoid = true, plant = null, extraEnv = {} }) {
   const sandbox = bwrapVersion();
   if (!sandbox) return { ok: false, missing: "bwrap", out: "the judge needs bubblewrap: sudo apt-get install bubblewrap" };
   const problems = solutionNames();
@@ -93,7 +97,7 @@ export function judge({ bin, paranoid = true, plant = null }) {
     );
     const r = spawnSync(join(bin, "lake"), ["comparator", ...(paranoid ? ["--paranoid"] : [])], {
       cwd: dir,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      env: { ...process.env, ...extraEnv, PATH: `${bin}:${process.env.PATH}` },
       encoding: "utf8",
       maxBuffer: 1 << 28,
     });
@@ -115,19 +119,48 @@ export function judge({ bin, paranoid = true, plant = null }) {
   }
 }
 
-/** The judge is shown to say no: a solution proving a different statement under the right name, and one resting on
-an axiom of its own, are each planted in place of IRL-001's and must be refused, for the reason given. */
+/** The judge is shown to say no: a solution proving a different statement under the right name, one resting on an
+axiom of its own, and one whose `solves` was added with Lean's kernel switched off (`debug.skipKernelTC`), so it states
+the Target, carries no axiom at all and is proved by `True.intro`, are each planted in place of IRL-001's and must be
+refused, for the reason given. The third is Phrack 73's point ("Owning the Truth"): a false theorem can arrive as an
+accepted declaration with a clean axiom report, so only a kernel that checks it again can say no
+(IRL's docs/research/phrack.md). */
 export function refusals({ bin }) {
   const plants = [
     { why: "a different statement", expect: "statement do not match",
       text: "import Irl\nimport «Targets»\nnamespace IRL.Targets.OP001\ntheorem solves : True := trivial\nend IRL.Targets.OP001\n" },
     { why: "an added axiom", expect: "Illegal axiom",
       text: "import Irl\nimport «Targets»\nnamespace IRL.Targets.OP001\naxiom cheat : Target\ntheorem solves : Target := cheat\nend IRL.Targets.OP001\n" },
+    { why: "a declaration the kernel never checked", expect: "kernel rejected the solution",
+      text: [
+        "import Irl", "import «Targets»", "import Lean", "open Lean Elab Command in", "set_option debug.skipKernelTC true in",
+        "run_cmd liftCoreM do",
+        "  addDecl (.thmDecl { name := `IRL.Targets.OP001.solves, levelParams := [], type := mkConst ``IRL.Targets.OP001.Target, value := mkConst ``True.intro })",
+        "",
+      ].join("\n") },
   ];
   return plants.map(({ why, expect, text }) => {
     const v = judge({ bin, paranoid: false, plant: { problem: "OP001", text } });
     return { why, refused: !v.ok && v.out.includes(expect) };
   });
+}
+
+/** What a solution's build can see of the machine running the judge: IRL-001's own solution, with lines that list the
+names (never the values) of the environment variables the build is given and fail if one set only outside the sandbox
+shows through. The comparator's bubblewrap starts the build with a fresh environment, so no key or token the host holds
+reaches a solution's code; this keeps that measured, release by release (IRL's docs/formal.md section 29). */
+export function isolation({ bin }) {
+  const own = readFileSync(join(targets, "Solutions", "OP001.lean"), "utf8").replace("import Irl\n", "import Lean\nimport Irl\n");
+  const probe = [
+    "", "open Lean Elab Command in", "run_cmd do",
+    '  let names := ((← IO.FS.readFile "/proc/self/environ").splitOn "\\x00").filterMap fun kv =>',
+    '    match kv.splitOn "=" with | n :: _ :: _ => some n | _ => none',
+    '  logInfo m!"build environment: {names}"',
+    '  if (← IO.getEnv "IRL_JUDGE_PROBE").isSome then logError "the build can read the host\'s environment"', "",
+  ].join("\n");
+  const v = judge({ bin, paranoid: false, plant: { problem: "OP001", text: own + probe }, extraEnv: { IRL_JUDGE_PROBE: "1" } });
+  const seen = v.out.match(/build environment: \[([^\]]*)\]/);
+  return { ok: v.ok && Boolean(seen), sees: seen ? seen[1].split(",").map((s) => s.trim()).filter(Boolean).sort() : null, out: v.out };
 }
 
 // ---- the command line ----------------------------------------------------------------------------------------------
@@ -161,8 +194,44 @@ function axioms(bin, dir = lean) {
   return failed === 0;
 }
 
+/** The audit, as IRL's scripts/targets.mjs checks it: Targets.lean, the solutions (as modules) and the audit's own
+statements compiled against the Irl build, then each AuditProofs file, whose `holds` must rest on the standard axioms. */
+function audit(bin) {
+  const out = mkdtempSync(join(tmpdir(), "irl-audit-"));
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  const strict = ["-DautoImplicit=false", "-DrelaxedAutoImplicit=false"];
+  const lib = spawnSync(join(bin, "lake"), ["env", "printenv", "LEAN_PATH"], { cwd: lean, env, encoding: "utf8" }).stdout.trim();
+  const run = (args) => spawnSync(join(bin, "lake"), ["env", "lean", ...strict, ...args], { cwd: lean, env: { ...env, LEAN_PATH: `${lib}:${out}` }, encoding: "utf8", maxBuffer: 1 << 26 });
+  const must = (r, what) => {
+    if (r.status !== 0) throw new Error(`${what} doesn't check:\n${(r.stdout ?? "") + (r.stderr ?? "")}`);
+    return r;
+  };
+  try {
+    must(run([`--root=${targets}`, "-o", join(out, "Targets.olean"), join(targets, "Targets.lean")]), "Targets.lean");
+    for (const dir of ["Solutions", "Audit"]) {
+      mkdirSync(join(out, dir), { recursive: true });
+      for (const f of readdirSync(join(targets, dir)).filter((f) => f.endsWith(".lean")).sort())
+        must(run([`--root=${targets}`, "-o", join(out, dir, f.replace(/\.lean$/, ".olean")), join(targets, dir, f)]), `${dir}/${f}`);
+    }
+    let failed = 0;
+    for (const f of readdirSync(join(targets, "AuditProofs")).filter((f) => f.endsWith(".lean")).sort()) {
+      const r = must(run([join(targets, "AuditProofs", f)]), `AuditProofs/${f}`);
+      const m = r.stdout.match(/'([\w.]+\.holds)' depends on axioms: \[([^\]]*)\]/);
+      const used = m ? m[2].split(",").map((s) => s.trim()).filter(Boolean) : null;
+      const outside = used ? used.filter((a) => !STANDARD.includes(a)) : null;
+      if (!used || outside.length) failed += 1;
+      console.log(!used ? `AuditProofs/${f}: no axioms printed for its holds` : outside.length ? `${m[1]}: uses ${outside.join(", ")}` : `${m[1]}: the audit's statement, proved from the solution (${used.join(", ")})`);
+    }
+    console.log(failed ? `FAIL: ${failed} audit proofs` : "ok: every audit statement follows from its solution, on Lean's standard axioms at most");
+    return failed === 0;
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
 const command = process.argv[2];
 if (command === "axioms") process.exit(axioms(lakeBin(), process.argv[3] === "cosmos" ? cosmos : lean) ? 0 : 1);
+else if (command === "audit") process.exit(audit(lakeBin()) ? 0 : 1);
 else if (command === "judge") {
   const bin = lakeBin();
   const v = judge({ bin, paranoid: true });
@@ -174,8 +243,10 @@ else if (command === "judge") {
   console.log(`ok: ${v.solutions.length} solutions and ${v.guards.length} guards accepted by lake comparator --paranoid (${v.kernels.join(", ")}), in ${v.sandbox}`);
   const refused = refusals({ bin });
   for (const x of refused) console.log(`${x.refused ? "ok" : "FAIL"}: the judge refuses a solution with ${x.why}`);
-  process.exit(refused.every((x) => x.refused) ? 0 : 1);
+  const seen = isolation({ bin });
+  console.log(seen.ok ? `ok: a solution's build sees only ${seen.sees.join(", ")}` : "FAIL: a solution's build can read the host's environment");
+  process.exit(refused.every((x) => x.refused) && seen.ok ? 0 : 1);
 } else {
-  console.error("usage: node verify.mjs axioms [cosmos] | judge");
+  console.error("usage: node verify.mjs axioms [cosmos] | judge | audit");
   process.exit(2);
 }

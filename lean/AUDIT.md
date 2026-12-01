@@ -963,3 +963,49 @@ theorem mac_pad_security_gcm (m m' : List Nat) (hb : ∀ b ∈ m, b < 256) (hb' 
   C18, and stays outside Lean.
 - That Rabin's criterion holds (the irreducibility it was cited for is proved by Ben-Or's test instead), or that
   locality holds on the infinite tree: cited and argued, respectively.
+
+
+## Irl/Quote.lean
+
+### `Irl.quoted_no_angle`
+
+```lean
+theorem quoted_no_angle (s : List Char) : '<' ∉ quoted s ∧ '>' ∉ quoted s := by
+```
+
+- **Claim:** C30: whatever words a person writes, the quoted words a moderation prompt carries hold no `<` and no `>`.
+- **Reads as:** for every list of characters s, the model of moderation.js's `quoted` (JSON.stringify as ECMA-262
+  writes a string, then `<` and then `>` replaced by `\u003c` and `\u003e`) produces a list with no `<` in it and no
+  `>` in it.
+- **Does not say:** that the model is the code (the vectors at the end of the file are moderation.js's own output,
+  checked there and in tests/comment-review.test.js, not a proof of the JavaScript); anything about lone UTF-16
+  surrogates, which the model's `Char` can't hold; that a reviewer can't be steered by plain words (it says no tag
+  or `<|…|>` token can be spelled, which is the special-token attack, nothing more).
+- **Rests on:** `quoted`, `stringify`, `jsonEsc`, `replaceAll`, `hexChar`.
+
+### `Irl.parse_quoted`
+
+```lean
+theorem parse_quoted (s rest : List Char) : parse (quoted s ++ rest) = some (s, rest) := by
+```
+
+- **Claim:** C30: a JSON reader of the quoted words gets back exactly the words, and stops exactly at their closing
+  quote.
+- **Reads as:** for all characters s and any text `rest` after them, the model JSON string reader (`parse`: a quote,
+  then characters, the escapes \", \\, \/, \b, \f, \n, \r, \t and \uXXXX below U+D800, then a quote) reads
+  `quoted s ++ rest` as exactly s, leaving exactly `rest`.
+- **Does not say:** that the reviewer reads JSON this way (it says the quoting is undone by a strict reader and ends
+  where it should, so words can't run on past their quote); anything about escapes the model reader refuses (it is
+  stricter than JSON: no surrogate escapes), which quoting never writes.
+- **Rests on:** `quoted`, `parse`, `parseBody`, `hex4`, `hexVal`, `shortEsc`.
+
+### `Irl.quoted_injective`
+
+```lean
+theorem quoted_injective (s t : List Char) (h : quoted s = quoted t) : s = t := by
+```
+
+- **Claim:** C30: two different words never quote alike.
+- **Reads as:** if the quoted forms of s and t are equal, then s and t are equal.
+- **Does not say:** anything beyond the model (as above).
+- **Rests on:** `parse_quoted`.

@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-28T01:39:14.051Z",
-  "commit": "6e8fcc4cea22fabbc93db131ef5218446a3b2e09",
+  "at": "2026-11-30T20:59:37.774Z",
+  "commit": "cd70ee5bc91e215ab8f1f5cbfd2d038274ace33d",
   "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
   "archiveSha256": "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d",
   "theorems": {
@@ -264,41 +264,56 @@
       "propext",
       "Classical.choice",
       "Quot.sound"
+    ],
+    "Irl.quoted_no_angle": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.parse_quoted": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.quoted_injective": [
+      "propext",
+      "Quot.sound"
     ]
   },
   "export": {
-    "declarations": 58792,
+    "declarations": 58850,
     "own": {
-      "declarations": 870,
-      "theorems": 632,
-      "definitions": 232,
+      "declarations": 928,
+      "theorems": 661,
+      "definitions": 261,
       "inductives": 6
     }
   },
   "kernels": {
     "leanchecker": {
       "ok": true,
-      "ms": 9207
+      "ms": 11037
     },
     "leanchecker-paranoid": {
       "ok": true,
-      "ms": 12219
+      "ms": 13292
     },
     "con-leche": {
       "ok": true,
-      "ms": 37584
+      "ms": 39557
     },
     "con-ron": {
       "ok": true,
-      "ms": 20450
+      "ms": 19292
     },
     "nanoda": {
       "ok": true,
-      "ms": 66445
+      "ms": 69378,
+      "refuses": [
+        "a proof by native_decide"
+      ]
     },
     "lean4lean": {
       "ok": true,
-      "ms": 124751
+      "ms": 127727
     }
   },
   "register": {
@@ -311,7 +326,11 @@
       "IRL.Targets.OP004.solves",
       "IRL.Targets.OP005.solves",
       "IRL.Targets.OP006.solves",
-      "IRL.Targets.OP007.solves"
+      "IRL.Targets.OP007.solves",
+      "IRL.Targets.OP008.solves",
+      "IRL.Targets.OP009.solves",
+      "IRL.Targets.OP010.solves",
+      "IRL.Targets.OP011.solves"
     ],
     "guards": [
       "IRL.Targets.Guards.op001_hypothesis_met",
@@ -323,7 +342,13 @@
       "IRL.Targets.Guards.op005_needs_uniform",
       "IRL.Targets.Guards.op006_instance",
       "IRL.Targets.Guards.op006_naive_encoding_biased",
-      "IRL.Targets.Guards.op007_near_miss_and_zero"
+      "IRL.Targets.Guards.op007_near_miss_and_zero",
+      "IRL.Targets.Guards.op012_hypotheses_met",
+      "IRL.Targets.Guards.op012_changed_group_can_win",
+      "IRL.Targets.Guards.op012_needs_untouched_group",
+      "IRL.Targets.Guards.op013_rules_send",
+      "IRL.Targets.Guards.op013_two_writers_spend_twice",
+      "IRL.Targets.Guards.op013_send_before_save_spends_twice"
     ],
     "kernels": [
       "Lean paranoid",
@@ -335,8 +360,16 @@
     ],
     "refuses": [
       "a different statement",
-      "an added axiom"
+      "an added axiom",
+      "a declaration the kernel never checked"
     ],
-    "declarations": 2814
+    "buildSees": [
+      "HOME",
+      "LEAN_ABORT_ON_PANIC",
+      "LEAN_PATH",
+      "PATH",
+      "PWD"
+    ],
+    "declarations": 5449
   }
 }

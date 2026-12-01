@@ -93,6 +93,83 @@ theorem op007_near_miss_and_zero : ¬ Irreducible2 0x11a ∧ ¬ ∃ b : Nat, b <
   · rw [pmulmod_zero_left _ _ (by decide)] at hb
     exact absurd hb (by decide)
 
+/-! ### IRL-012: detecting, not voting -/
+
+/-- Non-vacuity: over GF(2) (Bool), d = 1, one untouched group and a changed one after it; the hypotheses hold, and
+every x puts back the true message. -/
+theorem op012_hypotheses_met :
+    (∀ b : Bool, b + b = 0) ∧ ([true], (0 : Bool), (0 : Bool)) ∈ [([true], (0 : Bool), (0 : Bool)), ([false], (0 : Bool), (1 : Bool))] ∧
+      ([false, true].filter (fun x => decide (OP012.firstPassing [true]
+        [([true], (0 : Bool), (0 : Bool)), ([false], (0 : Bool), (1 : Bool))] x ≠ some [true]))).length = 0 := by
+  decide
+
+/-- Adversarial: the bound isn't 0. A changed group tried first wins for one x (x = 1), so a wrong message can come
+back, and the count the statement bounds is reached. -/
+theorem op012_changed_group_can_win :
+    ([false, true].filter (fun x => decide (OP012.firstPassing [true]
+      [([false], (0 : Bool), (1 : Bool)), ([true], (0 : Bool), (0 : Bool))] x ≠ some [true]))).length = 1 := by
+  decide
+
+/-- Adversarial: without an untouched group the conclusion fails. With no group at all the bound is 0, yet nothing
+comes back for either x. -/
+theorem op012_needs_untouched_group :
+    ([false, true].filter (fun x => decide (OP012.firstPassing [true] ([] : List (List Bool × Bool × Bool)) x ≠
+      some [true]))).length = 2 ∧ ¬ (2 ≤ ([] : List (List Bool × Bool × Bool)).length * (1 + 1)) := by
+  decide
+
+/-! ### IRL-013: one tab at a time, saved before it's sent -/
+
+/-- Non-vacuity: under the two rules the phone can send, and goes on sending after it stops. Tab 0 takes [0, 16),
+saves and sends; the phone stops; tab 1 opens the saved record, takes [16, 32), saves and sends. Two ranges go out. -/
+theorem op013_rules_send :
+    ∃ w, OP013.Runs ⟨true, true⟩ 64 1 .a (OP013.start []) w ∧ w.sent = [⟨0, 16, .a⟩, ⟨16, 32, .a⟩] := by
+  have r1 : OP013.Runs ⟨true, true⟩ 64 1 .a (OP013.start []) _ :=
+    OP013.Runs.tail _ _ _ (OP013.Runs.refl _) (OP013.Move.openTab (OP013.start []) 0 rfl (fun _ => rfl))
+  have r2 := OP013.Runs.tail _ _ _ r1 (OP013.Move.take _ 0 [] 0 16 ⟨rfl, fun _ => rfl⟩ rfl rfl)
+  have r3 := OP013.Runs.tail _ _ _ r2 (OP013.Move.save _ 0 [⟨0, 16, .a⟩] ⟨rfl, fun _ => rfl⟩)
+  have r4 := OP013.Runs.tail _ _ _ r3 (OP013.Move.send _ 0 ⟨0, 16, .a⟩ rfl (fun _ => rfl))
+  have r5 := OP013.Runs.tail _ _ _ r4 (OP013.Move.stop _)
+  have r6 := OP013.Runs.tail _ _ _ r5 (OP013.Move.openTab _ 1 rfl (fun _ => rfl))
+  have r7 := OP013.Runs.tail _ _ _ r6 (OP013.Move.take _ 1 [⟨0, 16, .a⟩] 16 32 ⟨rfl, fun _ => rfl⟩ rfl rfl)
+  have r8 := OP013.Runs.tail _ _ _ r7 (OP013.Move.save _ 1 [⟨0, 16, .a⟩, ⟨16, 32, .a⟩] ⟨rfl, fun _ => rfl⟩)
+  have r9 := OP013.Runs.tail _ _ _ r8 (OP013.Move.send _ 1 ⟨16, 32, .a⟩ rfl (fun _ => rfl))
+  exact ⟨_, r9, rfl⟩
+
+/-- Adversarial: drop one tab at a time and a byte goes out twice. Tabs 0 and 1 both open the saved record (empty),
+both take [0, 16), and each saves and sends: the same 16 bytes leave twice, though every save came before its send. -/
+theorem op013_two_writers_spend_twice :
+    ∃ w, OP013.Runs ⟨false, true⟩ 64 1 .a (OP013.start []) w ∧ ¬ w.sent.Pairwise OP009.Apart := by
+  have r1 : OP013.Runs ⟨false, true⟩ 64 1 .a (OP013.start []) _ :=
+    OP013.Runs.tail _ _ _ (OP013.Runs.refl _) (OP013.Move.openTab (OP013.start []) 0 rfl (fun h => nomatch h))
+  have r2 := OP013.Runs.tail _ _ _ r1 (OP013.Move.openTab _ 1 rfl (fun h => nomatch h))
+  have r3 := OP013.Runs.tail _ _ _ r2 (OP013.Move.take _ 0 [] 0 16 ⟨rfl, fun h => nomatch h⟩ rfl rfl)
+  have r4 := OP013.Runs.tail _ _ _ r3 (OP013.Move.take _ 1 [] 0 16 ⟨rfl, fun h => nomatch h⟩ rfl rfl)
+  have r5 := OP013.Runs.tail _ _ _ r4 (OP013.Move.save _ 0 [⟨0, 16, .a⟩] ⟨rfl, fun h => nomatch h⟩)
+  have r6 := OP013.Runs.tail _ _ _ r5 (OP013.Move.send _ 0 ⟨0, 16, .a⟩ rfl (fun _ => rfl))
+  have r7 := OP013.Runs.tail _ _ _ r6 (OP013.Move.save _ 1 [⟨0, 16, .a⟩] ⟨rfl, fun h => nomatch h⟩)
+  have r8 := OP013.Runs.tail _ _ _ r7 (OP013.Move.send _ 1 ⟨0, 16, .a⟩ rfl (fun _ => rfl))
+  refine ⟨_, r8, ?_⟩
+  show ¬ [(⟨0, 16, .a⟩ : OP009.Range), ⟨0, 16, .a⟩].Pairwise OP009.Apart
+  intro h
+  simp [OP009.Apart] at h
+
+/-- Adversarial: drop save-first and a byte goes out twice. Tab 0 takes [0, 16) and sends it before saving; the phone
+stops; the saved record never had it, so tab 0 opens again, takes [0, 16) again and sends it again. -/
+theorem op013_send_before_save_spends_twice :
+    ∃ w, OP013.Runs ⟨true, false⟩ 64 1 .a (OP013.start []) w ∧ ¬ w.sent.Pairwise OP009.Apart := by
+  have r1 : OP013.Runs ⟨true, false⟩ 64 1 .a (OP013.start []) _ :=
+    OP013.Runs.tail _ _ _ (OP013.Runs.refl _) (OP013.Move.openTab (OP013.start []) 0 rfl (fun _ => rfl))
+  have r2 := OP013.Runs.tail _ _ _ r1 (OP013.Move.take _ 0 [] 0 16 ⟨rfl, fun _ => rfl⟩ rfl rfl)
+  have r3 := OP013.Runs.tail _ _ _ r2 (OP013.Move.send _ 0 ⟨0, 16, .a⟩ rfl (fun h => nomatch h))
+  have r4 := OP013.Runs.tail _ _ _ r3 (OP013.Move.stop _)
+  have r5 := OP013.Runs.tail _ _ _ r4 (OP013.Move.openTab _ 0 rfl (fun _ => rfl))
+  have r6 := OP013.Runs.tail _ _ _ r5 (OP013.Move.take _ 0 [] 0 16 ⟨rfl, fun _ => rfl⟩ rfl rfl)
+  have r7 := OP013.Runs.tail _ _ _ r6 (OP013.Move.send _ 0 ⟨0, 16, .a⟩ rfl (fun h => nomatch h))
+  refine ⟨_, r7, ?_⟩
+  show ¬ [(⟨0, 16, .a⟩ : OP009.Range), ⟨0, 16, .a⟩].Pairwise OP009.Apart
+  intro h
+  simp [OP009.Apart] at h
+
 end IRL.Targets.Guards
 
 #print axioms IRL.Targets.Guards.op001_hypothesis_met
@@ -105,3 +182,9 @@ end IRL.Targets.Guards
 #print axioms IRL.Targets.Guards.op006_instance
 #print axioms IRL.Targets.Guards.op006_naive_encoding_biased
 #print axioms IRL.Targets.Guards.op007_near_miss_and_zero
+#print axioms IRL.Targets.Guards.op012_hypotheses_met
+#print axioms IRL.Targets.Guards.op012_changed_group_can_win
+#print axioms IRL.Targets.Guards.op012_needs_untouched_group
+#print axioms IRL.Targets.Guards.op013_rules_send
+#print axioms IRL.Targets.Guards.op013_two_writers_spend_twice
+#print axioms IRL.Targets.Guards.op013_send_before_save_spends_twice

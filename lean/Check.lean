@@ -60,3 +60,6 @@ public import Irl
 #print axioms Irl.gcm_poly_irreducible
 #print axioms Irl.mulmod_gcm_inv_of_ne_zero
 #print axioms Irl.mac_pad_security_gcm
+#print axioms Irl.quoted_no_angle
+#print axioms Irl.parse_quoted
+#print axioms Irl.quoted_injective

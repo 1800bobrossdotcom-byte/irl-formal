@@ -18,3 +18,4 @@ public import Irl.BenOr
 public import Irl.Gf2Inv
 public import Irl.Blocks
 public import Irl.Shamir
+public import Irl.Quote

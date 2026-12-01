@@ -1,7 +1,7 @@
 # Checks this repository from nothing but the pinned releases: builds the Lean proofs, checks every theorem's axioms,
 # replays the exported environment through the external checkers Lean ships, has Lean's comparator judge the open
-# problems' solutions and guards in a bubblewrap sandbox, proves the SPARK code with GNATprove, and builds and replays
-# cosmos/ on Mathlib.
+# problems' solutions and guards in a bubblewrap sandbox, checks the audit's proofs, proves the SPARK code with
+# GNATprove, and builds and replays cosmos/ on Mathlib.
 # A pass shows the proofs check as written. It isn't a review of what the statements say (lean/AUDIT.md).
 name: check
 
@@ -36,7 +36,7 @@ jobs:
           LEAN_PATH=.lake/build/lib/lean leanexport Irl > .lake/export.ndjson
           con-leche --verified .lake/export.ndjson
           con-ron --verified .lake/export.ndjson
-          printf '{"export_file_path":"%s","use_stdin":false,"permitted_axioms":["propext","Classical.choice","Quot.sound","Lean.trustCompiler","Lean.ofReduceBool","Lean.ofReduceNat"],"unpermitted_axiom_hard_error":false,"nat_extension":true,"string_extension":true}' "$PWD/.lake/export.ndjson" > nanoda.json
+          printf '{"export_file_path":"%s","use_stdin":false,"permitted_axioms":["propext","Classical.choice","Quot.sound"],"unpermitted_axiom_hard_error":false,"nat_extension":true,"string_extension":true}' "$PWD/.lake/export.ndjson" > nanoda.json
           nanoda_bin nanoda.json
           LEAN_ABORT_ON_PANIC=1 lean4lean --import .lake/export.ndjson
           rm .lake/export.ndjson nanoda.json
@@ -47,6 +47,8 @@ jobs:
           bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true
       - name: The open problems' solutions and guards, judged
         run: node verify.mjs judge
+      - name: The audit's statements, proved from the solutions
+        run: node verify.mjs audit
 
   cosmos:
     runs-on: ubuntu-latest

@@ -14,10 +14,11 @@ statements say what we claim. None of the mathematics is new.
 
 - **`lean/`**: Lean 4.35.0, no Mathlib. The root-count and forgery bounds, the one-time pad's count, the end-to-end MAC
   bound for byte messages, GF(2^128) as a field (GCM's polynomial irreducible, by Ben-Or's test and Fermat's little
-  theorem), the AMD tamper bound, Shamir's threshold secrecy, and two curvature theorems on trees. The record of IRL's
+  theorem), the AMD tamper bound, Shamir's threshold secrecy, two curvature theorems on trees, and the quoting IRL's
+  moderation prompts use (no input can spell a tag or a model's control token; from Phrack 73). The record of IRL's
   last run of all of it is `lean/results.json`, timestamped in Bitcoin with OpenTimestamps (`lean/results.json.ots`)
-  and served at https://irl.ing/formal/lean.json. Of the 58,792 declarations the checkers replay, 870 are IRL's own
-  (632 theorems, counting the lemmas Lean generates for them); the rest are Lean's core library.
+  and served at https://irl.ing/formal/lean.json. Of the 58,850 declarations the checkers replay, 928 are IRL's own
+  (661 theorems, counting the lemmas Lean generates for them); the rest are Lean's core library.
   [`lean/README.md`](lean/README.md) replays it by hand.
 - **`cosmos/`**: Lean 4.35.0 on Mathlib v4.35.0, apart from `lean/`. The horizon count (between 10^122 and 10^123
   nats), the contents' share of it (under 10^-17), the mass at the Planck density (inside a ball of radius 10^-14 m),
@@ -25,16 +26,21 @@ statements say what we claim. None of the mathematics is new.
   cosmological constant, and one moment fixing a reversible history. Physics enters only as the fields of one
   structure of measured values, each checked against its source. [`cosmos/README.md`](cosmos/README.md),
   [`cosmos/AUDIT.md`](cosmos/AUDIT.md), and the post that explains it, [`cosmos/ARTICLE.md`](cosmos/ARTICLE.md).
-- **`targets/`**: IRL's numbered open problems as Lean statements (`Targets.lean`), the solutions to IRL-001 to IRL-007
-  (`Solutions/`), and guards on the statements (`Guards.lean`): a witness that each one's hypotheses can be met, or a
-  near miss shown false. IRL-008 to IRL-011 (a closed form for curvature on trees, and three statements about the
-  one-time key book) are stated and proved in IRL's own repository. Their statements were read a second time on
-  29 November 2026: none was found wrong, and one case outside IRL-010's model (a tag checked across two pads) is now
-  refused by the code. They are not here yet: they join this repository once a gate run has judged them.
+- **`targets/`**: IRL's thirteen numbered open problems as Lean statements (`Targets.lean`), the solutions to IRL-001
+  to IRL-011 (`Solutions/`), and sixteen guards on the statements (`Guards.lean`): a witness that a statement's
+  hypotheses can be met, or a near miss shown false. IRL-008 to IRL-011 (a closed form for curvature on trees, and three
+  statements about the one-time key book) were read a second time on 29 November 2026 and judged by IRL's gate on
+  30 November: none was found wrong, and one case outside IRL-010's model (a tag checked across two pads) is now
+  refused by the code. For those four, a reader who hadn't seen the register's statements wrote each again from the
+  words and the code (`Audit/`), and each is proved from its solution (`AuditProofs/`). IRL-012 (recovery passes over a
+  changed share) and IRL-013 (a key book open in many tabs never sends a byte twice, with one tab at a time and the
+  record saved before a statement leaves) are stated here with their guards; their proofs are in IRL's own repository
+  and join this one once their statements have had a second reading and a gate run has judged them.
 - **`spark/`**: the one-time MAC and the AMD check written again in SPARK and proved free of run-time errors, with
   their contracts, by GNATprove. IRL runs them beside its JavaScript on the same inputs. [`spark/README.md`](spark/README.md).
-- **`verify.mjs`**: checks every theorem's axioms, and has Lean's comparator judge the solutions and guards in a
-  sandbox. **`.github/workflows/check.yml`** runs everything on every push.
+- **`verify.mjs`**: checks every theorem's axioms, has Lean's comparator judge the solutions and guards in a sandbox
+  (and refuse three planted fakes), and checks the audit's proofs. **`.github/workflows/check.yml`** runs everything on
+  every push.
 
 ## How to check it
 
@@ -45,6 +51,7 @@ install bubblewrap. Then:
 cd lean && lake build && cd ..
 node verify.mjs axioms
 node verify.mjs judge
+node verify.mjs audit
 ```
 
 `cosmos/README.md` has its own steps: it fetches Mathlib first.
