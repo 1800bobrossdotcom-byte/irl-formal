@@ -75,3 +75,10 @@ public import Irl
 #print axioms Irl.physical_budget_margin
 #print axioms Irl.tetelestai_budget_free
 #print axioms Irl.tetelestai_budget_free_16MiB
+#print axioms Irl.blocks16Go_length_le
+#print axioms Irl.blocksOf_length_le
+#print axioms Irl.blocksOf_length_16MiB
+#print axioms Irl.tetelestai_budget_free_bytes
+#print axioms Irl.weighted_sum_le
+#print axioms Irl.tetelestai_randomized_budget_free
+#print axioms Irl.physical_budget_general

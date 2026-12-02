@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-02T22:24:07.153Z",
-  "commit": "14a21aa0488a33ac7d4d51f8806152ffc9e605c7",
+  "at": "2026-12-02T23:00:13.573Z",
+  "commit": "0828f2b6f5ab8057f79cfac6d36e02410b15a87e",
   "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
   "archiveSha256": "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d",
   "theorems": {
@@ -319,44 +319,72 @@
       "propext",
       "Classical.choice",
       "Quot.sound"
-    ]
+    ],
+    "Irl.blocks16Go_length_le": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.blocksOf_length_le": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.blocksOf_length_16MiB": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.tetelestai_budget_free_bytes": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.weighted_sum_le": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.tetelestai_randomized_budget_free": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.physical_budget_general": []
   },
   "export": {
-    "declarations": 58886,
+    "declarations": 58910,
     "own": {
-      "declarations": 964,
-      "theorems": 684,
-      "definitions": 274,
+      "declarations": 988,
+      "theorems": 703,
+      "definitions": 279,
       "inductives": 6
     }
   },
   "kernels": {
     "leanchecker": {
       "ok": true,
-      "ms": 9220
+      "ms": 9009
     },
     "leanchecker-paranoid": {
       "ok": true,
-      "ms": 12791
+      "ms": 11730
     },
     "con-leche": {
       "ok": true,
-      "ms": 37968
+      "ms": 33641
     },
     "con-ron": {
       "ok": true,
-      "ms": 19184
+      "ms": 17629
     },
     "nanoda": {
       "ok": true,
-      "ms": 63234,
+      "ms": 61966,
       "refuses": [
         "a proof by native_decide"
       ]
     },
     "lean4lean": {
       "ok": true,
-      "ms": 121543
+      "ms": 109589
     }
   },
   "register": {

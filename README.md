@@ -17,10 +17,10 @@ statements say what we claim. None of the mathematics is new.
   theorem), the AMD tamper bound (like the MAC's, down to GF(2^128) as the code computes it), Shamir's threshold secrecy, two curvature theorems on trees, the quoting IRL's
   moderation prompts use (no input can spell a tag or a model's control token; from Phrack 73), and the galactic budget
   (a quoted 2^1000-operation claim's arithmetic checked, and the MAC's forgery bound shown to hold for any amount of
-  computing: `lean/Irl/Galactic.lean`). The record of IRL's
+  computing, for coin-tossing attackers and on real byte messages: `lean/Irl/Galactic.lean`). The record of IRL's
   last run of all of it is `lean/results.json`, timestamped in Bitcoin with OpenTimestamps (`lean/results.json.ots`)
-  and served at https://irl.ing/formal/lean.json. Of the 58,886 declarations the checkers replay, 964 are IRL's own
-  (684 theorems, counting the lemmas Lean generates for them); the rest are Lean's core library.
+  and served at https://irl.ing/formal/lean.json. Of the 58,910 declarations the checkers replay, 988 are IRL's own
+  (703 theorems, counting the lemmas Lean generates for them); the rest are Lean's core library.
   [`lean/README.md`](lean/README.md) replays it by hand.
 - **`cosmos/`**: Lean 4.35.0 on Mathlib v4.35.0, apart from `lean/`. The horizon count (between 10^122 and 10^123
   nats), the contents' share of it (under 10^-17), the mass at the Planck density (inside a ball of radius 10^-14 m),

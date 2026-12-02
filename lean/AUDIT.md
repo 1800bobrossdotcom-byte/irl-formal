@@ -1112,9 +1112,11 @@ theorem quoted_injective (s t : List Char) (h : quoted s = quoted t) : s = t := 
 
 ## Irl/Galactic.lean
 
-The galactic budget (docs/tetelestai.md, "The galactic budget"): the arithmetic of a quoted claim that breaking one
-ML-KEM message with a quantum lattice attack (2^1000 operations, the quote's estimate, not checked here) needs more computing
-than the universe allows, and Tetelestai's bound, which has no amount of computing in it at all.
+The galactic budget (docs/tetelestai.md, "The galactic budget"): the arithmetic of a quoted claim that one reported
+quantum lattice algorithm would need more than 2^1000 operations to read one ML-KEM message (the quote's figure for that algorithm
+under its own cost model, not checked here), and Tetelestai's forgery bound, which has no amount of computing in it at all.
+The notes were corrected after the outside reading of 2 December (the physical budget's exponent, the algorithm's figure, the
+physical and adversarial scope), and six theorems added in answer to it.
 
 ### `Irl.ticks_between`
 
@@ -1126,7 +1128,7 @@ theorem ticks_between (T t0 tP : Nat)
 ```
 
 - **Claim:** The Planck ticks since the Big Bang lie between 8.0e60 and 8.1e60.
-- **Reads as:** For any age t0 in Planck 2018's 13.787 ± 0.020 Gyr and any Planck time tP in CODATA's 5.391247(60)e-44 s (both in units of 1e-50 s), the whole number of ticks T with T·tP ≤ t0 < (T+1)·tP is between 8·10^60 and 8.1·10^60.
+- **Reads as:** For any age t0 in Planck 2018's 13.787 ± 0.020 Gyr and any Planck time tP in CODATA's 5.391247(60)e-44 s (both in units of 1e-50 s), the whole number of ticks T with T·tP ≤ t0 < (T+1)·tP is between 8·10^60 and 8.1·10^60 (central value about 8.07e60).
 - **Does not say:** that the age or the Planck time are those values: the intervals are measured, and are inputs.
 - **Rests on:** `omega`, `Nat.mul_le_mul_left`, `Nat.mul_le_mul_right`, two comparisons of whole numbers by `decide`.
 
@@ -1139,7 +1141,7 @@ theorem quote_at_2pow266_exceeds (T : Nat) (hT : 8 * 10 ^ 60 ≤ T) :
 
 - **Claim:** The quoted picture, at its own 2^266 atoms, passes 2^1000.
 - **Reads as:** With A = 2^266 atoms, three levels of them (A·A·A computers), each doing one operation per Planck tick for at least 8·10^60 ticks, the total is more than 2^1000. As quoted, "not enough time" is narrowly false (log2 ≈ 1000.33).
-- **Does not say:** anything about the attack: the 2^1000 is the quote's estimate, not proved here; nor that one operation per atom per tick is physical (it isn't: see `physical_budget_holds`).
+- **Does not say:** anything about the algorithm: its cost of more than 2^1000 is the quote's figure for one reported quantum algorithm under its own cost model, not the cheapest attack on ML-KEM and not a lower bound on every attack (ML-KEM-512 is NIST security category 1); nor that one operation per atom per tick is physical (see `physical_budget_holds`).
 - **Rests on:** `decide` on whole numbers (no axioms).
 
 ### `Irl.quote_at_1e80_holds`
@@ -1150,7 +1152,7 @@ theorem quote_at_1e80_holds (T : Nat) (hT : T ≤ 81 * 10 ^ 59) :
 ```
 
 - **Claim:** The same picture at 10^80 atoms stays under 2^1000.
-- **Reads as:** With A = 10^80 (log2 ≈ 265.75) and at most 8.1·10^60 ticks, A·A·A·T < 2^1000 (log2 ≈ 999.6): the picture holds, by a factor of about 1.3.
+- **Reads as:** With A = 10^80 (log2 ≈ 265.75) and at most 8.1·10^60 ticks, A·A·A·T < 2^1000 (log2 ≈ 999.6): the picture holds, by a factor of about 1.3. Sensitive to the atom count.
 - **Does not say:** that the universe has 10^80 atoms (an estimate, usually given as 10^78 to 10^82).
 - **Rests on:** `decide` on whole numbers (no axioms).
 
@@ -1161,9 +1163,9 @@ theorem physical_budget_holds :
     2 * (2 ^ 266 * 2 ^ 266) * (4 * (10 ^ 55 * lightSpeed ^ 2) * (436 * 10 ^ 15)) * 10 ^ 42 < 2 ^ 1000 * planckH := by
 ```
 
-- **Claim:** Computers that obey physics stay under 2^1000.
-- **Reads as:** Margolus–Levitin (at most 4E/h operations a second for energy E): 2·A·A universes (A = 2^266), each of at most 10^55 kg (E ≤ Mc², c exact), each running at most 4.36e17 s, h = 6.62607015e-34 J s exact: fewer than 2^1000 operations (log2 ≈ 942.4). Multiplied through by h, it is one inequality between whole numbers.
-- **Does not say:** that Margolus–Levitin is the right limit, or that 10^55 kg bounds a universe's mass (the Cosmos package's bound; about 3e54 kg is the estimate): those are physics, as inputs.
+- **Claim:** Under stated assumptions, the modelled budget stays under 2^1000.
+- **Reads as:** Counting each elementary operation as one orthogonal-state step, so at most 4E/h a second for mean energy E above the ground state (Margolus–Levitin); 2·A·A universes (A = 2^266), each of at most 10^55 kg (E ≤ Mc², c exact), each running at most 4.36e17 s, h = 6.62607015e-34 J s exact: fewer than 2^1000 operations (log2 ≈ 942.84; this entry said 942.4 until the outside reading of 2 December corrected it). Multiplied through by h, it is one inequality between whole numbers.
+- **Does not say:** that physics forbids more: it checks fixed arithmetic. That an orthogonal-state step is the right unit for an attack's operation, that the nested universes are anything but a thought experiment, or that 10^55 kg bounds a universe's mass (the Cosmos package's bound; about 3e54 kg is the estimate) are assumptions, not proved.
 - **Rests on:** `decide` on whole numbers (no axioms).
 
 ### `Irl.physical_budget_margin`
@@ -1175,7 +1177,7 @@ theorem physical_budget_margin :
 ```
 
 - **Claim:** With a factor 2^57 to spare.
-- **Reads as:** 2^57 times the operations of `physical_budget_holds` is still under 2^1000.
+- **Reads as:** 2^57 times the operations of `physical_budget_holds` is still under 2^1000 (the margin is 2^57.16).
 - **Does not say:** more than `physical_budget_holds` does, but how far inside the bound it is.
 - **Rests on:** `decide` on whole numbers (no axioms).
 
@@ -1194,8 +1196,8 @@ theorem tetelestai_budget_free (keys pads : List F) (hk : PairwiseNeq keys) (hsi
 ```
 
 - **Claim:** Tetelestai's forgery bound has no budget in it.
-- **Reads as:** Any attacker that computes a forgery from the message and tag it saw, for any number of steps n, sends one that passes with probability at most Lmax/2^128 over the one-time key and pad, if every forgery it could send is new and at most Lmax blocks. The right-hand side has no n: no amount of computing moves it.
-- **Does not say:** anything about the attacker's procedure beyond being a function of what it saw (it may be anything); that keys and pads are uniform (the key book's randomness, docs/tetelestai.md); anything about online guessing, where each try is checked against a fresh one-time key.
+- **Reads as:** Any attacker that computes a forgery from the message and tag it saw, for any number of steps n, sends one that passes with probability at most Lmax/2^128, if every forgery it could send is new and at most Lmax blocks. The right-hand side has no n: no amount of computing moves it.
+- **Does not say:** anything about attackers outside the classical interface (quantum queries to the MAC, entangled side information); anything about many tries (each checked against a fresh one-time key: not yet a theorem); anything about confidentiality (it bounds forgery and encrypts nothing); that keys and pads are uniform (the key book's randomness, docs/tetelestai.md).
 - **Rests on:** `mac_pad_security_gf128`, `rat_div_le_div`.
 
 ### `Irl.tetelestai_budget_free_16MiB`
@@ -1212,7 +1214,132 @@ theorem tetelestai_budget_free_16MiB (keys pads : List F) (hk : PairwiseNeq keys
       ≤ ((2 ^ 20 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
 ```
 
-- **Claim:** For messages up to 2^20 blocks: at most 2^20/2^128 = 2^-108, for any budget.
-- **Reads as:** `tetelestai_budget_free` with Lmax = 2^20 blocks of 16 bytes (16 MiB).
+- **Claim:** For block lists up to 2^20 blocks: at most 2^20/2^128 = 2^-108, for any budget.
+- **Reads as:** `tetelestai_budget_free` with Lmax = 2^20 blocks. With mac.js's encoding that is messages up to 16,777,200 bytes, not a full 16 MiB (`blocksOf_length_16MiB`); `tetelestai_budget_free_bytes` states it on the bytes.
 - **Does not say:** anything new; it fixes Lmax.
 - **Rests on:** `tetelestai_budget_free`.
+
+### `Irl.blocks16Go_length_le`
+
+```lean
+theorem blocks16Go_length_le : ∀ (fuel : Nat) (m : List Nat), (blocks16Go fuel m).length ≤ (m.length + 15) / 16
+  | 0, _ => by simp [blocks16Go]
+  | _ + 1, [] => by simp [blocks16Go]
+  | fuel + 1, b :: rest => by
+    have ih := blocks16Go_length_le fuel ((b :: rest).drop 16)
+    simp only [blocks16Go, List.length_cons, List.length_drop] at ih ⊢
+    omega
+
+/-- mac.js's encoding of a message of B bytes is at most ⌈B/16⌉ + 1 blocks: its 16-byte blocks and the length block. -/
+theorem blocksOf_length_le (m : List Nat) : (blocksOf m).length ≤ (m.length + 15) / 16 + 1 := by
+```
+
+- **Claim:** The splitting makes at most ⌈len/16⌉ blocks.
+- **Reads as:** For any fuel, `blocks16Go` of a message of len bytes has at most (len + 15)/16 blocks.
+- **Does not say:** that it makes exactly that many (it does when the fuel is enough; only the bound is needed).
+- **Rests on:** `omega`, induction on the fuel.
+
+### `Irl.blocksOf_length_le`
+
+```lean
+theorem blocksOf_length_le (m : List Nat) : (blocksOf m).length ≤ (m.length + 15) / 16 + 1 := by
+```
+
+- **Claim:** A message of B bytes encodes to at most ⌈B/16⌉ + 1 blocks.
+- **Reads as:** mac.js's `blocksOf`: the 16-byte blocks and one length block.
+- **Does not say:** anything about the bytes' values.
+- **Rests on:** `blocks16Go_length_le`, `omega`.
+
+### `Irl.blocksOf_length_16MiB`
+
+```lean
+theorem blocksOf_length_16MiB (m : List Nat) (h : m.length ≤ 16777200) : (blocksOf m).length ≤ 2 ^ 20 := by
+```
+
+- **Claim:** Messages of up to 16,777,200 bytes encode to at most 2^20 blocks.
+- **Reads as:** 16,777,200 = 16·(2^20 − 1): 16 MiB less one block, the length block taking the last place.
+- **Does not say:** anything about longer messages.
+- **Rests on:** `blocksOf_length_le`, `omega`.
+
+### `Irl.tetelestai_budget_free_bytes`
+
+```lean
+theorem tetelestai_budget_free_bytes (m : List Nat) (t : GF128) (hb : ∀ b ∈ m, b < 256) (hm : m.length ≤ 16777200)
+    (attacker : List Nat → GF128 → Nat → List Nat × GF128)
+    (hbytes : ∀ n, ∀ b ∈ (attacker m t n).1, b < 256)
+    (hlen : ∀ n, (attacker m t n).1.length ≤ 16777200)
+    (hnew : ∀ n, m ≠ (attacker m t n).1 ∨ (attacker m t n).2 ≠ t) :
+    ∀ n, macPadConditional allGF128 allGF128 (blocksF m) t (blocksF (attacker m t n).1) (attacker m t n).2
+      ≤ ((2 ^ 20 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** On real byte messages and the code's own GF(2^128): at most 2^-108, whatever was computed.
+- **Reads as:** An attacker that sees a message m of bytes (at most 16,777,200) and its tag t, computes for any number of steps, and sends a different message or tag of at most 16,777,200 bytes, gets it accepted with probability at most 2^20/2^128 over the one-time key and pad, with the code's encoding (`blocksF`, `blocksOf`) and field (`allGF128`).
+- **Does not say:** the qualifications of `tetelestai_budget_free` (classical interface, one try, forgery not confidentiality, uniform keys).
+- **Rests on:** `mac_pad_security_gcm`, `blocksOf_length_16MiB`, `rat_div_le_div`.
+
+### `Irl.weighted_sum_le`
+
+```lean
+theorem weighted_sum_le (B : Rat) : ∀ (l : List (Rat × Rat)), (∀ x ∈ l, 0 ≤ x.1 ∧ x.2 ≤ B) →
+    (l.map (fun x => x.1 * x.2)).sum ≤ (l.map (fun x => x.1)).sum * B
+  | [], _ => by simp
+  | x :: xs, h => by
+    have hx := h x (by simp)
+    have ih := weighted_sum_le B xs (fun y hy => h y (by simp [hy]))
+    have hm : 0 ≤ x.1 * (B - x.2) := Rat.mul_nonneg hx.1 (by grind)
+    simp only [List.map_cons, List.sum_cons]
+    grind
+
+/-- An attacker that tosses coins: a finite mix of deterministic attackers (each a function of the step count, the
+message and tag it saw being fixed), the c-th chosen with probability w_c, the coins independent of the one-time key
+and pad. Its chance of a forgery accepted, the mix's average, is at most Lmax / 2^128 after any number of steps. -/
+theorem tetelestai_randomized_budget_free (keys pads : List F) (hk : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs : List F) (t : F) (Lmax : Nat) (hbs : bs.length ≤ Lmax)
+    (coins : List (Rat × (Nat → List F × F)))
+    (hw : ∀ c ∈ coins, 0 ≤ c.1) (hsum : (coins.map (fun c => c.1)).sum = 1)
+    (hlen : ∀ c ∈ coins, ∀ n, (c.2 n).1.length ≤ Lmax)
+    (hnew : ∀ c ∈ coins, ∀ n, (bs.length = (c.2 n).1.length ∧ bs ≠ (c.2 n).1)
+      ∨ coeff (c.2 n).1.reverse 0 ≠ coeff bs.reverse 0 ∨ (c.2 n).2 ≠ t) :
+    ∀ n, (coins.map (fun c => c.1 * macPadConditional keys pads bs t (c.2 n).1 (c.2 n).2)).sum
+      ≤ (Lmax : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** A weighted sum of numbers each at most B, weights at least 0, is at most the weights' sum times B.
+- **Reads as:** The averaging step, over the rationals.
+- **Does not say:** anything about probability by itself.
+- **Rests on:** `Rat.mul_nonneg`, `grind`, induction on the list.
+
+### `Irl.tetelestai_randomized_budget_free`
+
+```lean
+theorem tetelestai_randomized_budget_free (keys pads : List F) (hk : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs : List F) (t : F) (Lmax : Nat) (hbs : bs.length ≤ Lmax)
+    (coins : List (Rat × (Nat → List F × F)))
+    (hw : ∀ c ∈ coins, 0 ≤ c.1) (hsum : (coins.map (fun c => c.1)).sum = 1)
+    (hlen : ∀ c ∈ coins, ∀ n, (c.2 n).1.length ≤ Lmax)
+    (hnew : ∀ c ∈ coins, ∀ n, (bs.length = (c.2 n).1.length ∧ bs ≠ (c.2 n).1)
+      ∨ coeff (c.2 n).1.reverse 0 ≠ coeff bs.reverse 0 ∨ (c.2 n).2 ≠ t) :
+    ∀ n, (coins.map (fun c => c.1 * macPadConditional keys pads bs t (c.2 n).1 (c.2 n).2)).sum
+      ≤ (Lmax : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** A coin-tossing attacker does no better.
+- **Reads as:** A finite mix of deterministic attackers, the c-th chosen with probability w_c (weights at least 0, summing to 1), each a function of the step count with the seen message and tag fixed: the average chance of an accepted forgery is at most Lmax/2^128 after any number of steps. The outside reading of 2 December asked for this averaging to be proved rather than said.
+- **Does not say:** anything about coins correlated with the key or pad (they are independent here: the attacker never sees the key); infinite mixes (any real attacker's coins are finitely many per run).
+- **Rests on:** `weighted_sum_le`, `tetelestai_budget_free`.
+
+### `Irl.physical_budget_general`
+
+```lean
+theorem physical_budget_general (A M t h : Nat) (hA : A ≤ 2 ^ 266) (hM : M ≤ 10 ^ 55) (ht : t ≤ 436 * 10 ^ 15)
+    (hh : planckH ≤ h) :
+    2 * (A * A) * (4 * (M * lightSpeed ^ 2) * t) * 10 ^ 42 < 2 ^ 1000 * h := by
+```
+
+- **Claim:** The physical budget for any parameters up to the stated limits.
+- **Reads as:** For any atom count A ≤ 2^266, mass M ≤ 10^55 kg a universe, duration t ≤ 4.36e17 s and h at least Planck's constant, 2·A·A·4·(M c²)·t < 2^1000·h (with h in units of 1e-42 J s): the modelled budget stays under 2^1000 throughout, not only at the fixed constants. The outside reading of 2 December asked for this.
+- **Does not say:** what `physical_budget_holds` doesn't say.
+- **Rests on:** `physical_budget_holds`, `Nat.mul_le_mul`, no axioms.
