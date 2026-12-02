@@ -68,3 +68,10 @@ public import Irl
 #print axioms Irl.amdPasses_val
 #print axioms Irl.amd_tamper_security_field
 #print axioms Irl.amd_tamper_security_gcm
+#print axioms Irl.ticks_between
+#print axioms Irl.quote_at_2pow266_exceeds
+#print axioms Irl.quote_at_1e80_holds
+#print axioms Irl.physical_budget_holds
+#print axioms Irl.physical_budget_margin
+#print axioms Irl.tetelestai_budget_free
+#print axioms Irl.tetelestai_budget_free_16MiB

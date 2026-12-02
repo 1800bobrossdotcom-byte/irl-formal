@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-01T18:34:35.093Z",
-  "commit": "4ea3860390cc00270f6828ab12a919eef84af277",
+  "at": "2026-12-02T22:24:07.153Z",
+  "commit": "14a21aa0488a33ac7d4d51f8806152ffc9e605c7",
   "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
   "archiveSha256": "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d",
   "theorems": {
@@ -300,44 +300,63 @@
       "propext",
       "Classical.choice",
       "Quot.sound"
+    ],
+    "Irl.ticks_between": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.quote_at_2pow266_exceeds": [],
+    "Irl.quote_at_1e80_holds": [],
+    "Irl.physical_budget_holds": [],
+    "Irl.physical_budget_margin": [],
+    "Irl.tetelestai_budget_free": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.tetelestai_budget_free_16MiB": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
     ]
   },
   "export": {
-    "declarations": 58867,
+    "declarations": 58886,
     "own": {
-      "declarations": 945,
-      "theorems": 673,
-      "definitions": 266,
+      "declarations": 964,
+      "theorems": 684,
+      "definitions": 274,
       "inductives": 6
     }
   },
   "kernels": {
     "leanchecker": {
       "ok": true,
-      "ms": 8275
+      "ms": 9220
     },
     "leanchecker-paranoid": {
       "ok": true,
-      "ms": 10699
+      "ms": 12791
     },
     "con-leche": {
       "ok": true,
-      "ms": 28571
+      "ms": 37968
     },
     "con-ron": {
       "ok": true,
-      "ms": 14847
+      "ms": 19184
     },
     "nanoda": {
       "ok": true,
-      "ms": 55251,
+      "ms": 63234,
       "refuses": [
         "a proof by native_decide"
       ]
     },
     "lean4lean": {
       "ok": true,
-      "ms": 95545
+      "ms": 121543
     }
   },
   "register": {

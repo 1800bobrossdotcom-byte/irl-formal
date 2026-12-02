@@ -1109,3 +1109,110 @@ theorem quoted_injective (s t : List Char) (h : quoted s = quoted t) : s = t := 
 - **Does not say:** anything beyond the model (as above).
 - **Rests on:** `parse_quoted`.
 - **Outside reading of the corrections (1 December 2026):** true of scalar-value strings, as stated. moderation.js now makes the words well-formed before quoting (a lone surrogate becomes U+FFFD), and that step isn't injective on JavaScript's strings: two malformed ones can quote alike. The claim is about the words as quoted.
+
+## Irl/Galactic.lean
+
+The galactic budget (docs/tetelestai.md, "The galactic budget"): the arithmetic of a quoted claim that breaking one
+ML-KEM message with a quantum lattice attack (2^1000 operations, the quote's estimate, not checked here) needs more computing
+than the universe allows, and Tetelestai's bound, which has no amount of computing in it at all.
+
+### `Irl.ticks_between`
+
+```lean
+theorem ticks_between (T t0 tP : Nat)
+    (hT : T * tP ≤ t0) (hT1 : t0 < (T + 1) * tP)
+    (h0lo : ageLo ≤ t0) (h0hi : t0 ≤ ageHi) (hplo : planckLo ≤ tP) (hphi : tP ≤ planckHi) :
+    8 * 10 ^ 60 ≤ T ∧ T ≤ 81 * 10 ^ 59 := by
+```
+
+- **Claim:** The Planck ticks since the Big Bang lie between 8.0e60 and 8.1e60.
+- **Reads as:** For any age t0 in Planck 2018's 13.787 ± 0.020 Gyr and any Planck time tP in CODATA's 5.391247(60)e-44 s (both in units of 1e-50 s), the whole number of ticks T with T·tP ≤ t0 < (T+1)·tP is between 8·10^60 and 8.1·10^60.
+- **Does not say:** that the age or the Planck time are those values: the intervals are measured, and are inputs.
+- **Rests on:** `omega`, `Nat.mul_le_mul_left`, `Nat.mul_le_mul_right`, two comparisons of whole numbers by `decide`.
+
+### `Irl.quote_at_2pow266_exceeds`
+
+```lean
+theorem quote_at_2pow266_exceeds (T : Nat) (hT : 8 * 10 ^ 60 ≤ T) :
+    2 ^ 1000 < nestedAtoms (2 ^ 266) * T := by
+```
+
+- **Claim:** The quoted picture, at its own 2^266 atoms, passes 2^1000.
+- **Reads as:** With A = 2^266 atoms, three levels of them (A·A·A computers), each doing one operation per Planck tick for at least 8·10^60 ticks, the total is more than 2^1000. As quoted, "not enough time" is narrowly false (log2 ≈ 1000.33).
+- **Does not say:** anything about the attack: the 2^1000 is the quote's estimate, not proved here; nor that one operation per atom per tick is physical (it isn't: see `physical_budget_holds`).
+- **Rests on:** `decide` on whole numbers (no axioms).
+
+### `Irl.quote_at_1e80_holds`
+
+```lean
+theorem quote_at_1e80_holds (T : Nat) (hT : T ≤ 81 * 10 ^ 59) :
+    nestedAtoms (10 ^ 80) * T < 2 ^ 1000 := by
+```
+
+- **Claim:** The same picture at 10^80 atoms stays under 2^1000.
+- **Reads as:** With A = 10^80 (log2 ≈ 265.75) and at most 8.1·10^60 ticks, A·A·A·T < 2^1000 (log2 ≈ 999.6): the picture holds, by a factor of about 1.3.
+- **Does not say:** that the universe has 10^80 atoms (an estimate, usually given as 10^78 to 10^82).
+- **Rests on:** `decide` on whole numbers (no axioms).
+
+### `Irl.physical_budget_holds`
+
+```lean
+theorem physical_budget_holds :
+    2 * (2 ^ 266 * 2 ^ 266) * (4 * (10 ^ 55 * lightSpeed ^ 2) * (436 * 10 ^ 15)) * 10 ^ 42 < 2 ^ 1000 * planckH := by
+```
+
+- **Claim:** Computers that obey physics stay under 2^1000.
+- **Reads as:** Margolus–Levitin (at most 4E/h operations a second for energy E): 2·A·A universes (A = 2^266), each of at most 10^55 kg (E ≤ Mc², c exact), each running at most 4.36e17 s, h = 6.62607015e-34 J s exact: fewer than 2^1000 operations (log2 ≈ 942.4). Multiplied through by h, it is one inequality between whole numbers.
+- **Does not say:** that Margolus–Levitin is the right limit, or that 10^55 kg bounds a universe's mass (the Cosmos package's bound; about 3e54 kg is the estimate): those are physics, as inputs.
+- **Rests on:** `decide` on whole numbers (no axioms).
+
+### `Irl.physical_budget_margin`
+
+```lean
+theorem physical_budget_margin :
+    2 ^ 57 * (2 * (2 ^ 266 * 2 ^ 266) * (4 * (10 ^ 55 * lightSpeed ^ 2) * (436 * 10 ^ 15)) * 10 ^ 42)
+      < 2 ^ 1000 * planckH := by
+```
+
+- **Claim:** With a factor 2^57 to spare.
+- **Reads as:** 2^57 times the operations of `physical_budget_holds` is still under 2^1000.
+- **Does not say:** more than `physical_budget_holds` does, but how far inside the bound it is.
+- **Rests on:** `decide` on whole numbers (no axioms).
+
+### `Irl.tetelestai_budget_free`
+
+```lean
+theorem tetelestai_budget_free (keys pads : List F) (hk : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs : List F) (t : F) (Lmax : Nat) (hbs : bs.length ≤ Lmax)
+    (attacker : List F → F → Nat → List F × F)
+    (hlen : ∀ n, (attacker bs t n).1.length ≤ Lmax)
+    (hnew : ∀ n, (bs.length = (attacker bs t n).1.length ∧ bs ≠ (attacker bs t n).1)
+      ∨ coeff (attacker bs t n).1.reverse 0 ≠ coeff bs.reverse 0 ∨ (attacker bs t n).2 ≠ t) :
+    ∀ n, macPadConditional keys pads bs t (attacker bs t n).1 (attacker bs t n).2
+      ≤ (Lmax : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** Tetelestai's forgery bound has no budget in it.
+- **Reads as:** Any attacker that computes a forgery from the message and tag it saw, for any number of steps n, sends one that passes with probability at most Lmax/2^128 over the one-time key and pad, if every forgery it could send is new and at most Lmax blocks. The right-hand side has no n: no amount of computing moves it.
+- **Does not say:** anything about the attacker's procedure beyond being a function of what it saw (it may be anything); that keys and pads are uniform (the key book's randomness, docs/tetelestai.md); anything about online guessing, where each try is checked against a fresh one-time key.
+- **Rests on:** `mac_pad_security_gf128`, `rat_div_le_div`.
+
+### `Irl.tetelestai_budget_free_16MiB`
+
+```lean
+theorem tetelestai_budget_free_16MiB (keys pads : List F) (hk : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (bs : List F) (t : F) (hbs : bs.length ≤ 2 ^ 20)
+    (attacker : List F → F → Nat → List F × F)
+    (hlen : ∀ n, (attacker bs t n).1.length ≤ 2 ^ 20)
+    (hnew : ∀ n, (bs.length = (attacker bs t n).1.length ∧ bs ≠ (attacker bs t n).1)
+      ∨ coeff (attacker bs t n).1.reverse 0 ≠ coeff bs.reverse 0 ∨ (attacker bs t n).2 ≠ t) :
+    ∀ n, macPadConditional keys pads bs t (attacker bs t n).1 (attacker bs t n).2
+      ≤ ((2 ^ 20 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** For messages up to 2^20 blocks: at most 2^20/2^128 = 2^-108, for any budget.
+- **Reads as:** `tetelestai_budget_free` with Lmax = 2^20 blocks of 16 bytes (16 MiB).
+- **Does not say:** anything new; it fixes Lmax.
+- **Rests on:** `tetelestai_budget_free`.

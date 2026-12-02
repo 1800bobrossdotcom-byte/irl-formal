@@ -19,3 +19,4 @@ public import Irl.Gf2Inv
 public import Irl.Blocks
 public import Irl.Shamir
 public import Irl.Quote
+public import Irl.Galactic
