@@ -20,3 +20,5 @@ public import Irl.Blocks
 public import Irl.Shamir
 public import Irl.Quote
 public import Irl.Galactic
+public import Irl.Tries
+public import Irl.Knightian

@@ -1222,16 +1222,7 @@ theorem tetelestai_budget_free_16MiB (keys pads : List F) (hk : PairwiseNeq keys
 ### `Irl.blocks16Go_length_le`
 
 ```lean
-theorem blocks16Go_length_le : ∀ (fuel : Nat) (m : List Nat), (blocks16Go fuel m).length ≤ (m.length + 15) / 16
-  | 0, _ => by simp [blocks16Go]
-  | _ + 1, [] => by simp [blocks16Go]
-  | fuel + 1, b :: rest => by
-    have ih := blocks16Go_length_le fuel ((b :: rest).drop 16)
-    simp only [blocks16Go, List.length_cons, List.length_drop] at ih ⊢
-    omega
-
-/-- mac.js's encoding of a message of B bytes is at most ⌈B/16⌉ + 1 blocks: its 16-byte blocks and the length block. -/
-theorem blocksOf_length_le (m : List Nat) : (blocksOf m).length ≤ (m.length + 15) / 16 + 1 := by
+theorem blocks16Go_length_le (fuel : Nat) (m : List Nat) : (blocks16Go fuel m).length ≤ (m.length + 15) / 16 := by
 ```
 
 - **Claim:** The splitting makes at most ⌈len/16⌉ blocks.
@@ -1281,29 +1272,8 @@ theorem tetelestai_budget_free_bytes (m : List Nat) (t : GF128) (hb : ∀ b ∈ 
 ### `Irl.weighted_sum_le`
 
 ```lean
-theorem weighted_sum_le (B : Rat) : ∀ (l : List (Rat × Rat)), (∀ x ∈ l, 0 ≤ x.1 ∧ x.2 ≤ B) →
-    (l.map (fun x => x.1 * x.2)).sum ≤ (l.map (fun x => x.1)).sum * B
-  | [], _ => by simp
-  | x :: xs, h => by
-    have hx := h x (by simp)
-    have ih := weighted_sum_le B xs (fun y hy => h y (by simp [hy]))
-    have hm : 0 ≤ x.1 * (B - x.2) := Rat.mul_nonneg hx.1 (by grind)
-    simp only [List.map_cons, List.sum_cons]
-    grind
-
-/-- An attacker that tosses coins: a finite mix of deterministic attackers (each a function of the step count, the
-message and tag it saw being fixed), the c-th chosen with probability w_c, the coins independent of the one-time key
-and pad. Its chance of a forgery accepted, the mix's average, is at most Lmax / 2^128 after any number of steps. -/
-theorem tetelestai_randomized_budget_free (keys pads : List F) (hk : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
-    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
-    (bs : List F) (t : F) (Lmax : Nat) (hbs : bs.length ≤ Lmax)
-    (coins : List (Rat × (Nat → List F × F)))
-    (hw : ∀ c ∈ coins, 0 ≤ c.1) (hsum : (coins.map (fun c => c.1)).sum = 1)
-    (hlen : ∀ c ∈ coins, ∀ n, (c.2 n).1.length ≤ Lmax)
-    (hnew : ∀ c ∈ coins, ∀ n, (bs.length = (c.2 n).1.length ∧ bs ≠ (c.2 n).1)
-      ∨ coeff (c.2 n).1.reverse 0 ≠ coeff bs.reverse 0 ∨ (c.2 n).2 ≠ t) :
-    ∀ n, (coins.map (fun c => c.1 * macPadConditional keys pads bs t (c.2 n).1 (c.2 n).2)).sum
-      ≤ (Lmax : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+theorem weighted_sum_le (B : Rat) (l : List (Rat × Rat)) (h : ∀ x ∈ l, 0 ≤ x.1 ∧ x.2 ≤ B) :
+    (l.map (fun x => x.1 * x.2)).sum ≤ (l.map (fun x => x.1)).sum * B := by
 ```
 
 - **Claim:** A weighted sum of numbers each at most B, weights at least 0, is at most the weights' sum times B.
@@ -1343,3 +1313,149 @@ theorem physical_budget_general (A M t h : Nat) (hA : A ≤ 2 ^ 266) (hM : M ≤
 - **Reads as:** For any atom count A ≤ 2^266, mass M ≤ 10^55 kg a universe, duration t ≤ 4.36e17 s and h at least Planck's constant, 2·A·A·4·(M c²)·t < 2^1000·h (with h in units of 1e-42 J s): the modelled budget stays under 2^1000 throughout, not only at the fixed constants. The outside reading of 2 December asked for this.
 - **Does not say:** what `physical_budget_holds` doesn't say.
 - **Rests on:** `physical_budget_holds`, `Nat.mul_le_mul`, no axioms.
+
+## Irl/Tries.lean
+
+Many tries (docs/tetelestai.md, "Many tries"): every forgery a forger tries in a side's life, counted together; asked for by the outside reading of 2 December.
+
+### `Irl.filter_or_length_le`
+
+```lean
+theorem filter_or_length_le (p q : F → Bool) (l : List F) :
+    (l.filter (fun x => p x || q x)).length ≤ (l.filter p).length + (l.filter q).length := by
+```
+
+- **Claim:** Keeping what passes p or q keeps at most what passes p plus what passes q.
+- **Reads as:** The union bound, for counts over a list.
+- **Does not say:** anything about probability by itself.
+- **Rests on:** case analysis, `omega`.
+
+### `Irl.many_tries_count`
+
+```lean
+theorem many_tries_count (keys : List F) (hpw : PairwiseNeq keys) (tries : List (List F × List F × F))
+    (hdiff : ∀ a ∈ tries, (a.1.length = a.2.1.length ∧ a.1 ≠ a.2.1) ∨ coeff a.2.1.reverse 0 ≠ coeff a.1.reverse 0 ∨ a.2.2 ≠ 0) :
+    (keys.filter (anyFits tries)).length ≤ (tries.map tryWeight).sum := by
+```
+
+- **Claim:** The keys under which some try fits number at most the tries' block counts added up.
+- **Reads as:** Each try fits at most max(L, L') keys (`mac_offset_root_bound`); the keys some try fits are the union of those, so at most the sum.
+- **Does not say:** that the tries are fixed in advance: they may be anything, chosen by any computation; the next theorems say why an adaptive forger's tries are one sequence.
+- **Rests on:** `mac_offset_root_bound`, `filter_or_length_le`, `pairwiseNeq_filter`, induction on the tries.
+
+### `Irl.mac_many_tries`
+
+```lean
+theorem mac_many_tries (keys : List F) (hpw : PairwiseNeq keys) (hn : 0 < keys.length)
+    (tries : List (List F × List F × F))
+    (hdiff : ∀ a ∈ tries, (a.1.length = a.2.1.length ∧ a.1 ≠ a.2.1) ∨ coeff a.2.1.reverse 0 ≠ coeff a.1.reverse 0 ∨ a.2.2 ≠ 0) :
+    manyTriesProbability keys tries ≤ (((tries.map tryWeight).sum : Nat) : Rat) / (keys.length : Rat) := by
+```
+
+- **Claim:** Many tries: with k uniform, the chance that any try is accepted is at most Σ max(Lᵢ, Lᵢ')/|keys|.
+- **Reads as:** The count of `many_tries_count` over the number of keys. With k uniform given everything the forger saw (IRL-011: the tags say nothing about k), this is the chance that any of the forger's tries is accepted.
+- **Does not say:** anything about tries off the sender's grid (refused before a tag is checked, pad.js) or at bytes the forger knows nothing of (chance 1/2^128 each, argued in words); that k is uniform (the key book's randomness).
+- **Rests on:** `many_tries_count`, `rat_div_le_div`.
+
+### `Irl.sum_weights_le`
+
+```lean
+theorem sum_weights_le (Lmax : Nat) (tries : List (List F × List F × F)) (h : ∀ a ∈ tries, tryWeight a ≤ Lmax) :
+    (tries.map tryWeight).sum ≤ tries.length * Lmax := by
+```
+
+- **Claim:** Block counts each at most Lmax add up to at most (number of tries)·Lmax.
+- **Reads as:** Arithmetic.
+- **Does not say:** anything else.
+- **Rests on:** induction, `omega`.
+
+### `Irl.mac_many_tries_gf128`
+
+```lean
+theorem mac_many_tries_gf128 (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (tries : List (List F × List F × F)) (Lmax : Nat)
+    (hdiff : ∀ a ∈ tries, (a.1.length = a.2.1.length ∧ a.1 ≠ a.2.1) ∨ coeff a.2.1.reverse 0 ≠ coeff a.1.reverse 0 ∨ a.2.2 ≠ 0)
+    (hlen : ∀ a ∈ tries, tryWeight a ≤ Lmax) :
+    manyTriesProbability keys tries ≤ ((tries.length * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** Over GF(2^128): Q tries of at most Lmax blocks, any of them accepted with chance at most Q·Lmax/2^128.
+- **Reads as:** `mac_many_tries` with 2^128 keys and every try at most Lmax blocks.
+- **Does not say:** anything beyond `mac_many_tries`.
+- **Rests on:** `mac_many_tries`, `sum_weights_le`.
+
+### `Irl.mac_side_life`
+
+```lean
+theorem mac_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (attacker : Nat → List F × List F × F) (Q Lmax : Nat) (hQ : Q ≤ 2 ^ 16)
+    (hdiff : ∀ i, i < Q → ((attacker i).1.length = (attacker i).2.1.length ∧ (attacker i).1 ≠ (attacker i).2.1)
+      ∨ coeff (attacker i).2.1.reverse 0 ≠ coeff (attacker i).1.reverse 0 ∨ (attacker i).2.2 ≠ 0)
+    (hlen : ∀ i, i < Q → tryWeight (attacker i) ≤ Lmax) :
+    manyTriesProbability keys ((List.range Q).map attacker) ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** A side's whole life: any forger, adapting as it likes, up to 2^16 tries: at most 2^16·Lmax/2^128 = Lmax/2^112.
+- **Reads as:** Every answer before a success is "refused", so a forger's tries are one sequence, `attacker i` the try after i refusals, whatever it computed; the book retires a side after 2^16 failures (Q ≤ 2^16). This replaces the words-only 2^16·L/(2^128 − 2^16·L) the docs gave before, and is sharper.
+- **Does not say:** anything about version 1's many keys together (each key is this count with Q ≤ 16; that they add across keys is the keys' independence, the key book's randomness); a quantum interface to the MAC.
+- **Rests on:** `mac_many_tries_gf128`.
+
+## Irl/Knightian.lean
+
+The Knightian cloak (docs/tetelestai.md, "Risk, Knightian uncertainty and counts"): probability only where the key book controls it, "for all" for everything else.
+
+### `Irl.sf_add_right_cancel`
+
+```lean
+theorem sf_add_right_cancel (a b w : F) (h : a + w = b + w) : a = b := by
+```
+
+- **Claim:** a + w = b + w gives a = b.
+- **Reads as:** Cancellation on the right, from the field's commutativity and left cancellation.
+- **Does not say:** anything else.
+- **Rests on:** `SimpleField.add_comm`, `sf_add_left_cancel`.
+
+### `Irl.pairwiseNeq_map_add`
+
+```lean
+theorem pairwiseNeq_map_add (w : F) (keys : List F) (h : PairwiseNeq keys) :
+    PairwiseNeq (keys.map (fun u => u + w)) := by
+```
+
+- **Claim:** Adding a fixed w to every key keeps the keys distinct.
+- **Reads as:** The map u ↦ u + w is one-to-one, so the 2^128 sums are 2^128 different keys.
+- **Does not say:** anything about which w.
+- **Rests on:** `sf_add_right_cancel`, induction on the keys.
+
+### `Irl.knightian_cloak_mac`
+
+```lean
+theorem knightian_cloak_mac (keys pads : List F) (hk : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads) (w : F)
+    (bs bs' : List F) (t t' : F)
+    (hdiff : (bs.length = bs'.length ∧ bs ≠ bs') ∨ coeff bs'.reverse 0 ≠ coeff bs.reverse 0 ∨ t' ≠ t) :
+    macPadConditional (keys.map (fun u => u + w)) pads bs t bs' t'
+      ≤ ((max bs.length bs'.length : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** The cloak, one forgery: key u + w, u uniform, w anything independent of u with no distribution: at most max(L, L')/2^128.
+- **Reads as:** `mac_pad_security_gf128` on the keys u + w, which are the 2^128 keys again. In GF(2^128) + is XOR: the field form of IRL-005's mixing.
+- **Does not say:** that w may depend on u (a source that sees the die before it speaks is not independent); that some source is uniform (the key book's randomness).
+- **Rests on:** `mac_pad_security_gf128`, `pairwiseNeq_map_add`.
+
+### `Irl.knightian_side_life`
+
+```lean
+theorem knightian_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128) (w : F)
+    (attacker : Nat → List F × List F × F) (Q Lmax : Nat) (hQ : Q ≤ 2 ^ 16)
+    (hdiff : ∀ i, i < Q → ((attacker i).1.length = (attacker i).2.1.length ∧ (attacker i).1 ≠ (attacker i).2.1)
+      ∨ coeff (attacker i).2.1.reverse 0 ≠ coeff (attacker i).1.reverse 0 ∨ (attacker i).2.2 ≠ 0)
+    (hlen : ∀ i, i < Q → tryWeight (attacker i) ≤ Lmax) :
+    manyTriesProbability (keys.map (fun u => u + w)) ((List.range Q).map attacker)
+      ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** The cloak, a side's whole life: any w, any forger adapting as it likes, up to 2^16 tries: at most 2^16·Lmax/2^128.
+- **Reads as:** `mac_side_life` on the keys u + w.
+- **Does not say:** what `knightian_cloak_mac` and `mac_side_life` don't.
+- **Rests on:** `mac_side_life`, `pairwiseNeq_map_add`.

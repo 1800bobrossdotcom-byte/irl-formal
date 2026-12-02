@@ -173,13 +173,16 @@ theorem tetelestai_budget_free_16MiB (keys pads : List F) (hk : PairwiseNeq keys
 /-! ### Part 3: after the outside reading of 2 December -/
 
 /-- The splitting makes at most ⌈len/16⌉ blocks. -/
-theorem blocks16Go_length_le : ∀ (fuel : Nat) (m : List Nat), (blocks16Go fuel m).length ≤ (m.length + 15) / 16
-  | 0, _ => by simp [blocks16Go]
-  | _ + 1, [] => by simp [blocks16Go]
-  | fuel + 1, b :: rest => by
-    have ih := blocks16Go_length_le fuel ((b :: rest).drop 16)
-    simp only [blocks16Go, List.length_cons, List.length_drop] at ih ⊢
-    omega
+theorem blocks16Go_length_le (fuel : Nat) (m : List Nat) : (blocks16Go fuel m).length ≤ (m.length + 15) / 16 := by
+  induction fuel generalizing m with
+  | zero => simp [blocks16Go]
+  | succ fuel ih =>
+    cases m with
+    | nil => simp [blocks16Go]
+    | cons b rest =>
+      have h := ih ((b :: rest).drop 16)
+      simp only [blocks16Go, List.length_cons, List.length_drop] at h ⊢
+      omega
 
 /-- mac.js's encoding of a message of B bytes is at most ⌈B/16⌉ + 1 blocks: its 16-byte blocks and the length block. -/
 theorem blocksOf_length_le (m : List Nat) : (blocksOf m).length ≤ (m.length + 15) / 16 + 1 := by
@@ -215,12 +218,13 @@ theorem tetelestai_budget_free_bytes (m : List Nat) (t : GF128) (hb : ∀ b ∈ 
   exact Rat.le_trans h (rat_div_le_div _ _ _ hpos hcast)
 
 /-- A weighted sum of numbers each at most B, with weights at least 0, is at most the weights' sum times B. -/
-theorem weighted_sum_le (B : Rat) : ∀ (l : List (Rat × Rat)), (∀ x ∈ l, 0 ≤ x.1 ∧ x.2 ≤ B) →
-    (l.map (fun x => x.1 * x.2)).sum ≤ (l.map (fun x => x.1)).sum * B
-  | [], _ => by simp
-  | x :: xs, h => by
+theorem weighted_sum_le (B : Rat) (l : List (Rat × Rat)) (h : ∀ x ∈ l, 0 ≤ x.1 ∧ x.2 ≤ B) :
+    (l.map (fun x => x.1 * x.2)).sum ≤ (l.map (fun x => x.1)).sum * B := by
+  induction l with
+  | nil => simp
+  | cons x xs ih =>
     have hx := h x (by simp)
-    have ih := weighted_sum_le B xs (fun y hy => h y (by simp [hy]))
+    have ih' := ih (fun y hy => h y (by simp [hy]))
     have hm : 0 ≤ x.1 * (B - x.2) := Rat.mul_nonneg hx.1 (by grind)
     simp only [List.map_cons, List.sum_cons]
     grind

@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-02T23:00:13.573Z",
-  "commit": "0828f2b6f5ab8057f79cfac6d36e02410b15a87e",
+  "at": "2026-12-02T23:52:27.711Z",
+  "commit": "06d401c7606d8760e65b1eacd205cc4b046416ea",
   "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
   "archiveSha256": "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d",
   "theorems": {
@@ -347,13 +347,56 @@
       "Classical.choice",
       "Quot.sound"
     ],
-    "Irl.physical_budget_general": []
+    "Irl.physical_budget_general": [],
+    "Irl.filter_or_length_le": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.many_tries_count": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_many_tries": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.sum_weights_le": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.mac_many_tries_gf128": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_side_life": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.sf_add_right_cancel": [],
+    "Irl.pairwiseNeq_map_add": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Irl.knightian_cloak_mac": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.knightian_side_life": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
   },
   "export": {
-    "declarations": 58910,
+    "declarations": 58930,
     "own": {
-      "declarations": 988,
-      "theorems": 703,
+      "declarations": 1008,
+      "theorems": 723,
       "definitions": 279,
       "inductives": 6
     }
@@ -361,30 +404,30 @@
   "kernels": {
     "leanchecker": {
       "ok": true,
-      "ms": 9009
+      "ms": 10067
     },
     "leanchecker-paranoid": {
       "ok": true,
-      "ms": 11730
+      "ms": 12311
     },
     "con-leche": {
       "ok": true,
-      "ms": 33641
+      "ms": 38541
     },
     "con-ron": {
       "ok": true,
-      "ms": 17629
+      "ms": 20507
     },
     "nanoda": {
       "ok": true,
-      "ms": 61966,
+      "ms": 69007,
       "refuses": [
         "a proof by native_decide"
       ]
     },
     "lean4lean": {
       "ok": true,
-      "ms": 109589
+      "ms": 124085
     }
   },
   "register": {

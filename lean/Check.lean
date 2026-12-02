@@ -82,3 +82,13 @@ public import Irl
 #print axioms Irl.weighted_sum_le
 #print axioms Irl.tetelestai_randomized_budget_free
 #print axioms Irl.physical_budget_general
+#print axioms Irl.filter_or_length_le
+#print axioms Irl.many_tries_count
+#print axioms Irl.mac_many_tries
+#print axioms Irl.sum_weights_le
+#print axioms Irl.mac_many_tries_gf128
+#print axioms Irl.mac_side_life
+#print axioms Irl.sf_add_right_cancel
+#print axioms Irl.pairwiseNeq_map_add
+#print axioms Irl.knightian_cloak_mac
+#print axioms Irl.knightian_side_life
