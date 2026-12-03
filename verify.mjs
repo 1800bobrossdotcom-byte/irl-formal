@@ -173,6 +173,44 @@ function lakeBin() {
   return dirname(r.stdout.trim());
 }
 
+/** What `#print axioms` said of `name` in `out`: the axioms it rests on ([] for none), or null when it isn't there. */
+function axiomsOf(out, name) {
+  if (out.includes(`'${name}' does not depend on any axioms`)) return [];
+  const m = out.match(new RegExp(`'${name.replace(/\./g, "\\.")}' depends on axioms: \\[([^\\]]*)\\]`));
+  return m ? m[1].split(",").map((s) => s.trim()) : null;
+}
+
+/* The check, tried on theorems it must refuse (asked for after the outside review of 3 December): one resting on an
+axiom of its own, one on sorry, one on native_decide, in a scratch file outside the library. Each must be refused by
+the same rule the record's theorems pass, or the run fails: a check that passes everything would pass these too. */
+const PLANTED = `axiom planted_axiom : False
+theorem planted_by_axiom : (1 : Nat) = 2 := absurd planted_axiom id
+theorem planted_by_sorry : (1 : Nat) = 2 := by sorry
+theorem planted_by_native : 10 ^ 3 = 1000 := by native_decide
+#print axioms planted_by_axiom
+#print axioms planted_by_sorry
+#print axioms planted_by_native
+`;
+function plantedRefused(bin, dir) {
+  const scratch = mkdtempSync(join(tmpdir(), "irl-planted-"));
+  try {
+    const file = join(scratch, "Planted.lean");
+    writeFileSync(file, PLANTED);
+    const r = spawnSync(join(bin, "lake"), ["env", "lean", file], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 24 });
+    const out = (r.stdout ?? "") + (r.stderr ?? "");
+    let ok = true;
+    for (const name of ["planted_by_axiom", "planted_by_sorry", "planted_by_native"]) {
+      const used = axiomsOf(out, name);
+      const refused = used !== null && used.some((a) => !STANDARD.includes(a));
+      console.log(`${refused ? "ok" : "FAIL"}: the check refuses ${name}${used ? ` (${used.join(", ")})` : " (not printed)"}`);
+      ok &&= refused;
+    }
+    return ok;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 function axioms(bin, dir = lean) {
   const record = JSON.parse(readFileSync(join(dir, "results.json"), "utf8"));
   const r = spawnSync(join(bin, "lake"), ["env", "lean", "Check.lean"], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 26 });
@@ -180,9 +218,7 @@ function axioms(bin, dir = lean) {
   if (r.status !== 0) throw new Error(`Check.lean failed:\n${out}`);
   let failed = 0;
   for (const name of Object.keys(record.theorems)) {
-    const none = out.includes(`'${name}' does not depend on any axioms`);
-    const m = out.match(new RegExp(`'${name.replace(/\./g, "\\.")}' depends on axioms: \\[([^\\]]*)\\]`));
-    const used = none ? [] : m ? m[1].split(",").map((s) => s.trim()) : null;
+    const used = axiomsOf(out, name);
     const outside = used ? used.filter((a) => !STANDARD.includes(a)) : null;
     if (!used) console.log(`${name}: NOT FOUND by Check.lean`);
     else if (outside.length) console.log(`${name}: uses ${outside.join(", ")}`);
@@ -191,7 +227,8 @@ function axioms(bin, dir = lean) {
   }
   const total = Object.keys(record.theorems).length;
   console.log(failed ? `FAIL: ${failed} of ${total} theorems` : `ok: all ${total} theorems the record names, on Lean's standard axioms at most`);
-  return failed === 0;
+  const planted = plantedRefused(bin, dir);
+  return failed === 0 && planted;
 }
 
 /** The audit, as IRL's scripts/targets.mjs checks it: Targets.lean, the solutions (as modules) and the audit's own
