@@ -1062,6 +1062,83 @@ theorem amd_tamper_security_gcm (d : Nat) (hodd : d % 2 = 1) (s s' : List GF128)
   locality holds on the infinite tree: cited and argued, respectively.
 
 
+## Irl/AmdScale.lean
+
+Added 2 December 2026 for version 2 recovery sheets (IRL-015). Not yet read by the outside reader or the owner.
+
+### `Irl.amd_scale_root_bound`
+
+```lean
+theorem amd_scale_root_bound
+    (char2 : ∀ b : F, b + b = 0)
+    (d j : Nat) (hpow : d + 1 = 2 ^ j)
+    (s s' : List F) (hs : s.length = d) (hs' : s'.length = d)
+    (g a c : F) (hg0 : g ≠ 0) (hg1 : g ≠ 1)
+    (xs : List F) (hpw : PairwiseNeq xs)
+    (hpass : ∀ x ∈ xs, amdTag s' (g * x + a) = g * amdTag s x + c) :
+    xs.length ≤ d + 2 := by
+```
+
+- **Claim:** C31: a version 2 sheet whose point was changed, which scales the encoding by g as well as shifting it,
+  passes for at most d + 2 values of x when g is neither 0 nor 1.
+- **Reads as:** in a field of characteristic 2, with d + 1 a power of 2, for blocks s and s′ of length d, any g other
+  than 0 and 1 and any a, c: the set of x at which the scaled and shifted encoding still checks (the tag of s′ at
+  g·x + a equals g times the tag of s at x, plus c) has at most d + 2 members. s′, a and c are fixed before x is
+  counted, and nothing is assumed about who knows s.
+- **Does not say:** that a changed sheet becomes such a scaling: that is Shamir's linearity over the same field
+  (version 2's `splitV2` and `combineV2`), shown in the tests for 2 of 3 and argued in docs/open-problems.md, not
+  proved here; anything for g = 0 (the forger then decides the answer; it happens for k of 3 or more) or g = 1 (a
+  changed value: `amd_offset_root_bound`); anything for version 1, whose scaling is byte by byte in GF(2^8).
+- **Rests on:** `amdTag`, `PairwiseNeq`, `char2` and `d + 1 = 2 ^ j` as hypotheses; the Frobenius step
+  ((x + y)^(2^j) = x^(2^j) + y^(2^j)) proved in the file.
+
+### `Irl.amd_scale_probability`
+
+```lean
+theorem amd_scale_probability [DecidableEq F]
+    (char2 : ∀ b : F, b + b = 0)
+    (d j : Nat) (hpow : d + 1 = 2 ^ j)
+    (s s' : List F) (hs : s.length = d) (hs' : s'.length = d)
+    (g a c : F) (hg0 : g ≠ 0) (hg1 : g ≠ 1)
+    (xs : List F) (hpw : PairwiseNeq xs) (hn : 0 < xs.length) :
+    amdScaleProbability xs s s' g a c ≤ ((d + 2 : Nat) : Rat) / (xs.length : Rat) := by
+```
+
+- **Claim:** C31, as a fraction: with x drawn from a duplicate-free list, a scaled forgery passes for at most
+  (d + 2)/|xs| of it.
+- **Reads as:** the count above, divided by the list's length.
+- **Does not say:** that x is drawn uniformly (shares.js draws it from `crypto.getRandomValues`, or the given source).
+- **Rests on:** `amd_scale_root_bound`, `pairwiseNeq_filter`, `rat_div_le_div`.
+
+### `Irl.amd_scale_security_gcm`
+
+```lean
+theorem amd_scale_security_gcm (d j : Nat) (hpow : d + 1 = 2 ^ j) (s s' : List GF128) (hs : s.length = d)
+    (hs' : s'.length = d) (g a c : GF128) (hg0 : g ≠ 0) (hg1 : g ≠ 1) :
+    amdScaleProbability allGF128 s s' g a c ≤ ((d + 2 : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** C31 over GF(2^128) as the code computes it, with nothing assumed: (d + 2)/2^128.
+- **Reads as:** with x ranging over all of GF(2^128), a scaled forgery passes with probability at most (d + 2)/2^128.
+- **Does not say:** what g is for a given forgery (the points fix it), or that it isn't 0.
+- **Rests on:** `amd_scale_probability`, `gf128_char2`, GCM's polynomial proved irreducible (`gcm_poly_irreducible`).
+
+## What no theorem here says
+
+- That the JavaScript is the mathematics: SPARK proves the code is the construction (sections 12 to 16) and runs
+  beside the JavaScript; the vectors pin the Lean loops and the Lean splitting to the code's outputs on real bytes
+  and elements. The generic theorems and the Lean loops are now joined by theorems (Irl/GF128.lean: `hornerFold_val`,
+  `blocksF_differ`, `macView_bytes`), and since Irl/BenOr.lean with nothing assumed about the field (gcmPoly is proved
+  irreducible, C17); what is still read, not proved, is that field.js and mac.js are those loops beyond the sixteen
+  vectors.
+- That k, r and x are uniform and used once (the key book), or that the one-time constructions are composed
+  safely (docs/tetelestai.md, docs/kintsugi.md). The pad and threshold theorems count solutions — one pad per
+  (hash, tag), one polynomial per (shares, secret); the uniform draw that turns a count into a probability is
+  C18, and stays outside Lean.
+- That Rabin's criterion holds (the irreducibility it was cited for is proved by Ben-Or's test instead), or that
+  locality holds on the infinite tree: cited and argued, respectively.
+
+
 ## Irl/Quote.lean
 
 ### `Irl.quoted_no_angle`
@@ -1316,7 +1393,7 @@ theorem physical_budget_general (A M t h : Nat) (hA : A ≤ 2 ^ 266) (hM : M ≤
 
 ## Irl/Tries.lean
 
-Many tries (docs/tetelestai.md, "Many tries"): every forgery a forger tries in a side's life, counted together; asked for by the outside reading of 2 December.
+Many tries (docs/tetelestai.md, "Many tries"): every forgery a forger tries in a side's life, counted together; asked for by the outside reading of 2 December. Notes corrected after the reading of 3 December (the adaptive reduction, now proved in Irl/Interactive.lean; the union bound across keys needs no independence).
 
 ### `Irl.filter_or_length_le`
 
@@ -1340,7 +1417,7 @@ theorem many_tries_count (keys : List F) (hpw : PairwiseNeq keys) (tries : List 
 
 - **Claim:** The keys under which some try fits number at most the tries' block counts added up.
 - **Reads as:** Each try fits at most max(L, L') keys (`mac_offset_root_bound`); the keys some try fits are the union of those, so at most the sum.
-- **Does not say:** that the tries are fixed in advance: they may be anything, chosen by any computation; the next theorems say why an adaptive forger's tries are one sequence.
+- **Does not say:** anything about how the tries were chosen: they may be anything; `interactive_eq_path` shows an interactive forger's are its all-refusal path.
 - **Rests on:** `mac_offset_root_bound`, `filter_or_length_le`, `pairwiseNeq_filter`, induction on the tries.
 
 ### `Irl.mac_many_tries`
@@ -1354,7 +1431,7 @@ theorem mac_many_tries (keys : List F) (hpw : PairwiseNeq keys) (hn : 0 < keys.l
 
 - **Claim:** Many tries: with k uniform, the chance that any try is accepted is at most Σ max(Lᵢ, Lᵢ')/|keys|.
 - **Reads as:** The count of `many_tries_count` over the number of keys. With k uniform given everything the forger saw (IRL-011: the tags say nothing about k), this is the chance that any of the forger's tries is accepted.
-- **Does not say:** anything about tries off the sender's grid (refused before a tag is checked, pad.js) or at bytes the forger knows nothing of (chance 1/2^128 each, argued in words); that k is uniform (the key book's randomness).
+- **Does not say:** anything about tries off the sender's grid (refused before a tag is checked, pad.js) or at bytes the forger knows nothing of (chance 1/2^128 each, argued in words); that k is uniform and secret (the key book's randomness).
 - **Rests on:** `many_tries_count`, `rat_div_le_div`.
 
 ### `Irl.sum_weights_le`
@@ -1395,14 +1472,14 @@ theorem mac_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.len
     manyTriesProbability keys ((List.range Q).map attacker) ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
 ```
 
-- **Claim:** A side's whole life: any forger, adapting as it likes, up to 2^16 tries: at most 2^16·Lmax/2^128 = Lmax/2^112.
-- **Reads as:** Every answer before a success is "refused", so a forger's tries are one sequence, `attacker i` the try after i refusals, whatever it computed; the book retires a side after 2^16 failures (Q ≤ 2^16). This replaces the words-only 2^16·L/(2^128 − 2^16·L) the docs gave before, and is sharper.
-- **Does not say:** anything about version 1's many keys together (each key is this count with Q ≤ 16; that they add across keys is the keys' independence, the key book's randomness); a quantum interface to the MAC.
+- **Claim:** A side's whole life, along a forger's all-refusal path, up to 2^16 tries: at most 2^16·Lmax/2^128 = Lmax/2^112.
+- **Reads as:** The forger's tries are given as `attacker i`, its try after i refusals; that every interactive forger in the rejection-only interface reduces to this for its first success is `interactive_eq_path` (and `mac_interactive_side_life` states the bound for it). The book retires a side after 2^16 failures (Q ≤ 2^16). This replaces the words-only 2^16·L/(2^128 − 2^16·L) the docs gave before, and is sharper.
+- **Does not say:** anything about many keys together (the union bound adds per-key bounds without independence, `union_bound`; each per-key bound needs the key's randomness and secrecy); that the cap is enforced across sessions and restores (the code's); side channels; a quantum interface to the MAC.
 - **Rests on:** `mac_many_tries_gf128`.
 
 ## Irl/Knightian.lean
 
-The Knightian cloak (docs/tetelestai.md, "Risk, Knightian uncertainty and counts"): probability only where the key book controls it, "for all" for everything else.
+The Knightian cloak (docs/tetelestai.md, "Risk, Knightian uncertainty and counts"): probability only where the key book controls it, "for all" for everything else. Notes corrected after the reading of 3 December (the bounds rest on more than the dice: docs/tetelestai.md, "What the bounds rest on"); the guard added.
 
 ### `Irl.sf_add_right_cancel`
 
@@ -1438,9 +1515,9 @@ theorem knightian_cloak_mac (keys pads : List F) (hk : PairwiseNeq keys) (hsize 
       ≤ ((max bs.length bs'.length : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
 ```
 
-- **Claim:** The cloak, one forgery: key u + w, u uniform, w anything independent of u with no distribution: at most max(L, L')/2^128.
+- **Claim:** The cloak, one forgery: key u + w, u uniform, w independent of u with no distribution: at most max(L, L')/2^128.
 - **Reads as:** `mac_pad_security_gf128` on the keys u + w, which are the 2^128 keys again. In GF(2^128) + is XOR: the field form of IRL-005's mixing.
-- **Does not say:** that w may depend on u (a source that sees the die before it speaks is not independent); that some source is uniform (the key book's randomness).
+- **Does not say:** anything when w depends on u (`knightian_cloak_needs_independence`); that some source is uniform and secret from the forger's side (the key book's randomness); the other conditions the bounds rest on (docs/tetelestai.md, "What the bounds rest on").
 - **Rests on:** `mac_pad_security_gf128`, `pairwiseNeq_map_add`.
 
 ### `Irl.knightian_side_life`
@@ -1455,7 +1532,124 @@ theorem knightian_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : ke
       ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
 ```
 
-- **Claim:** The cloak, a side's whole life: any w, any forger adapting as it likes, up to 2^16 tries: at most 2^16·Lmax/2^128.
+- **Claim:** The cloak, a side's whole life: any w independent of u, the forger's all-refusal path up to 2^16 tries: at most 2^16·Lmax/2^128.
 - **Reads as:** `mac_side_life` on the keys u + w.
 - **Does not say:** what `knightian_cloak_mac` and `mac_side_life` don't.
 - **Rests on:** `mac_side_life`, `pairwiseNeq_map_add`.
+
+### `Irl.sf_add_sub_cancel`
+
+```lean
+theorem sf_add_sub_cancel (a b : F) : b + (a + -b) = a := by
+```
+
+- **Claim:** b + (a + −b) = a.
+- **Reads as:** Field arithmetic.
+- **Does not say:** anything else.
+- **Rests on:** the field's associativity, commutativity, negation and zero.
+
+### `Irl.knightian_cloak_needs_independence`
+
+```lean
+theorem knightian_cloak_needs_independence (keys : List F) (hn : 0 < keys.length) (bs bs' : List F) :
+    macForgeryProbability (keys.map (fun u => u + -u)) bs bs' (hornerFold 0 0 bs' + -(hornerFold 0 0 bs)) = 1 := by
+```
+
+- **Claim:** The guard: if w depends on u (w = −u), every key is 0 and a forgery made for it passes with probability 1.
+- **Reads as:** For any nonempty key list and any messages bs, bs': with the keys u + (−u), the forgery with tag change h_0(bs') − h_0(bs) fits every key. Asked for by the outside reading of 3 December, to show the cloak's independence condition can't be removed.
+- **Does not say:** anything about weaker dependence than w = −u.
+- **Rests on:** `sf_add_sub_cancel`, `SimpleField.add_neg`, `Rat.mul_inv_cancel`.
+
+## Irl/Interactive.lean
+
+The interactive forger reduced to its all-refusal path, and the union bound with no independence (the reading of 3 December, priorities 1 and 5).
+
+### `Irl.union_bound_count`
+
+```lean
+theorem union_bound_count (Ω : List F) (events : List (F → Bool)) :
+    (Ω.filter (fun x => events.any (fun e => e x))).length ≤ (events.map (fun e => (Ω.filter e).length)).sum := by
+```
+
+- **Claim:** The union bound, in counts: elements where some event holds number at most the events' counts added up.
+- **Reads as:** For any finite list and any list of events (Boolean tests), with nothing assumed about how the events relate.
+- **Does not say:** anything about independence; it needs none.
+- **Rests on:** `filter_or_length_le`, induction on the events.
+
+### `Irl.union_bound`
+
+```lean
+theorem union_bound (Ω : List F) (hn : 0 < Ω.length) (events : List (F → Bool)) :
+    ((Ω.filter (fun x => events.any (fun e => e x))).length : Rat) / (Ω.length : Rat)
+      ≤ (((events.map (fun e => (Ω.filter e).length)).sum : Nat) : Rat) / (Ω.length : Rat) := by
+```
+
+- **Claim:** The union bound, in chances: P(some event) ≤ Σ count(event i)/|Ω|.
+- **Reads as:** `union_bound_count` over a uniform finite space. Across version 1's keys: the chance of any success is at most the sum of the per-key bounds, independence or not.
+- **Does not say:** that each per-key bound holds: that rests on each key's randomness and secrecy under what the forger saw.
+- **Rests on:** `union_bound_count`, `rat_div_le_div`.
+
+### `Irl.eq_replicate_of_not_any`
+
+```lean
+theorem eq_replicate_of_not_any (l : List Bool) (h : l.any id = false) : l = List.replicate l.length false := by
+```
+
+- **Claim:** A list of answers none of which is "accepted" is all refusals.
+- **Reads as:** List fact.
+- **Does not say:** anything else.
+- **Rests on:** induction.
+
+### `Irl.answers_length`
+
+```lean
+theorem answers_length (forger : List Bool → List F × List F × F) (k : F) (n : Nat) :
+    (answers forger k n).length = n := by
+```
+
+- **Claim:** A run of n tries has n answers.
+- **Reads as:** Definition unfolding.
+- **Does not say:** anything else.
+- **Rests on:** induction.
+
+### `Irl.interactive_eq_path`
+
+```lean
+theorem interactive_eq_path (forger : List Bool → List F × List F × F) (k : F) (Q : Nat) :
+    (answers forger k Q).any id = anyFits (refusalPath forger Q) k := by
+```
+
+- **Claim:** The reduction: for every key, some try in an interactive run is accepted exactly when some try on the forger's all-refusal path fits that key.
+- **Reads as:** The forger is a function from the answers so far to its next try; until the first success every answer is false, so the history is false, false, …, and the try is the path's. The outside reading of 3 December asked for this to be proved rather than argued.
+- **Does not say:** anything about observations other than accepted or refused (timing, different errors, rolled-back state); a forger's coins (fix them first; mixes are averaged as in `tetelestai_randomized_budget_free`).
+- **Rests on:** `eq_replicate_of_not_any`, `answers_length`, induction on the tries.
+
+### `Irl.interactive_eq_many_tries`
+
+```lean
+theorem interactive_eq_many_tries (keys : List F) (forger : List Bool → List F × List F × F) (Q : Nat) :
+    interactiveProbability keys forger Q = manyTriesProbability keys (refusalPath forger Q) := by
+```
+
+- **Claim:** The interactive forger's chance of any acceptance equals the many-tries chance of its all-refusal path.
+- **Reads as:** `interactive_eq_path` for every key, so the two filters are the same.
+- **Does not say:** anything beyond `interactive_eq_path`.
+- **Rests on:** `interactive_eq_path`.
+
+### `Irl.mac_interactive_side_life`
+
+```lean
+theorem mac_interactive_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (forger : List Bool → List F × List F × F) (Q Lmax : Nat) (hQ : Q ≤ 2 ^ 16)
+    (hdiff : ∀ i, i < Q → ((forger (List.replicate i false)).1.length = (forger (List.replicate i false)).2.1.length
+        ∧ (forger (List.replicate i false)).1 ≠ (forger (List.replicate i false)).2.1)
+      ∨ coeff (forger (List.replicate i false)).2.1.reverse 0 ≠ coeff (forger (List.replicate i false)).1.reverse 0
+      ∨ (forger (List.replicate i false)).2.2 ≠ 0)
+    (hlen : ∀ i, i < Q → tryWeight (forger (List.replicate i false)) ≤ Lmax) :
+    interactiveProbability keys forger Q ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** Any interactive forger, up to 2^16 tries of at most Lmax blocks: accepted at all with chance at most 2^16·Lmax/2^128.
+- **Reads as:** `mac_side_life` for the all-refusal path, through `interactive_eq_many_tries`.
+- **Does not say:** what `interactive_eq_path` and `mac_side_life` don't; that the cap is counted once across every session, device and restart (the code's).
+- **Rests on:** `interactive_eq_many_tries`, `mac_side_life`.

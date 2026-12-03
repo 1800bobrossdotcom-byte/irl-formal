@@ -8,8 +8,10 @@ holds back statements and sends forgeries gets an answer to each: accepted or re
 after F failed ones, L/(2^128 − F·L); what the book's whole life risks was a sum of those, in words. Here it is a theorem,
 by counting rather than by a chain of conditional chances:
 
-  1. Every answer before a success is "refused", so whatever the forger computes, its tries are one fixed sequence: the
-     i-th try is what it sends after i refusals. An adaptive forger is a function `attacker : Nat → try`, no more.
+  1. For bounding its first success, an adaptive forger in the rejection-only interface reduces to the sequence of tries
+     it would make along the all-refusal path, once its own coins and any key-independent observations are fixed:
+     every answer before a success is "refused". The theorems here take that path as `attacker : Nat → try`; that every
+     interactive forger reduces to it is `interactive_eq_path` (Irl/Interactive.lean), proved, not argued.
   2. The keys under which some try in the sequence is accepted are the union of the keys each try fits, and each fits
      at most max(L, L') of them (`mac_offset_root_bound`). So the union has at most the sum of those.
 
@@ -25,8 +27,9 @@ h_k(m') = h_k(m) + Δ, Δ the tag's change, which depends on k alone because the
 about k, so k is uniform given everything the forger saw, is IRL-011 (proved). Tries off the sender's grid are refused
 before any tag is checked (pad.js; docs/open-problems.md, IRL-010's second reading); tries at bytes the forger knows
 nothing of succeed with chance 1/2^128 whatever k is, argued in words, not here. Version 1 (a fresh k and pad for each
-statement, 16 failed tries a key) is the same count key by key; that the keys are independent across statements, so the
-chances add across them, is the key book's randomness, not this file. The attacker here is classical: it sees answers
+statement, 16 failed tries a key) is the same count key by key. Across keys, the chance of any success is at most the sum
+of the per-key bounds, by the union bound (`union_bound`, Irl/Interactive.lean), which needs no independence; what
+needs the key book's randomness and secrecy is each per-key bound, under everything the forger saw. The attacker here is classical: it sees answers
 and tags, not a quantum interface to the MAC.
 
 This is sharper than the bound docs/tetelestai.md stated before, 2^16·L/(2^128 − 2^16·L): the unconditional chance of
@@ -122,8 +125,9 @@ theorem mac_many_tries_gf128 (keys : List F) (hpw : PairwiseNeq keys) (hsize : k
   have hpos : (0 : Rat) < ((2 ^ 128 : Nat) : Rat) := by exact_mod_cast (Nat.two_pow_pos 128)
   exact Rat.le_trans h (rat_div_le_div _ _ _ hpos hcast)
 
-/-- **A side's whole life.** Any forger, adapting as it likes: `attacker i` is the try it sends after i refusals,
-whatever it computed to choose it. Up to Q tries (the book retires a side after 2^16 failures, so Q ≤ 2^16), each a
+/-- **A side's whole life.** A forger's tries along its all-refusal path: `attacker i` is the try it sends after i
+refusals, whatever it computed to choose it (every interactive forger in the rejection-only interface reduces to this
+path for its first success: `interactive_eq_path`, `mac_interactive_side_life`). Up to Q tries (the book retires a side after 2^16 failures, so Q ≤ 2^16), each a
 new forgery of at most Lmax blocks: the chance that any is accepted is at most Q·Lmax / 2^128, so at most
 2^16·Lmax / 2^128 = Lmax / 2^112 over the side's life. -/
 theorem mac_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)

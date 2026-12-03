@@ -22,3 +22,5 @@ public import Irl.Quote
 public import Irl.Galactic
 public import Irl.Tries
 public import Irl.Knightian
+public import Irl.Interactive
+public import Irl.AmdScale

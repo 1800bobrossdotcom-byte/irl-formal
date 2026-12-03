@@ -92,3 +92,15 @@ public import Irl
 #print axioms Irl.pairwiseNeq_map_add
 #print axioms Irl.knightian_cloak_mac
 #print axioms Irl.knightian_side_life
+#print axioms Irl.union_bound_count
+#print axioms Irl.eq_replicate_of_not_any
+#print axioms Irl.answers_length
+#print axioms Irl.interactive_eq_path
+#print axioms Irl.interactive_eq_many_tries
+#print axioms Irl.mac_interactive_side_life
+#print axioms Irl.sf_add_sub_cancel
+#print axioms Irl.knightian_cloak_needs_independence
+#print axioms Irl.amd_scale_root_bound
+#print axioms Irl.amd_scale_probability
+#print axioms Irl.amd_scale_security_gcm
+#print axioms Irl.union_bound

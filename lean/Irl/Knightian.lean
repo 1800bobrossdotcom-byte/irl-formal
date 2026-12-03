@@ -23,9 +23,15 @@ proved for a uniform key holds for k, for every w.
   knightian_cloak_mac   : one forgery, any w: at most max(L, L') / 2^128
   knightian_side_life   : a side's whole life, any w, any forger adapting as it likes: at most 2^16·Lmax / 2^128
 
-What the cloak doesn't cover: w must not depend on u (a source that sees the die before it speaks is not independent),
-and at least one source must really be uniform. That is the key book's randomness (docs/tetelestai.md, "Where the
-randomness comes from"), not mathematics: the one assumption left, and it is about our own dice, not about anyone else.
+  knightian_cloak_needs_independence : the guard: if w is chosen after seeing u (w = −u), every key is 0 and a forgery
+                          made for it passes with probability 1. Independence can't be dropped.
+
+What the cloak doesn't cover: w must not depend on u, and at least one source must really be uniform, and stay secret:
+uniform from the forger's side, given everything it is allowed to see. The bound needs no computational hardness
+assumption; its probability model rests on uniform secret randomness, with independent mixing and the stated
+authentication assumptions (fresh pads, one-time use, the encoding, no side channels). The remaining engineering
+obligation is to keep those conditions in practice: durable consumption, the failure cap enforced, the code matching the
+mathematics (docs/tetelestai.md, "Risk, Knightian uncertainty and counts").
 -/
 public import Irl.Tries
 
@@ -78,6 +84,31 @@ theorem knightian_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : ke
       ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
   exact mac_side_life (keys.map (fun u => u + w)) (pairwiseNeq_map_add w keys hpw) (by rw [List.length_map, hsize])
     attacker Q Lmax hQ hdiff hlen
+
+
+/-- b + (a + −b) = a. -/
+theorem sf_add_sub_cancel (a b : F) : b + (a + -b) = a := by
+  rw [SimpleField.add_comm a (-b), ← SimpleField.add_assoc, SimpleField.add_neg, SimpleField.zero_add]
+
+/-- **Why independence can't be dropped (a guard on the cloak).** If the other source speaks after seeing u and says
+w = −u, every key is u + (−u) = 0, and a forgery made for the key 0 passes with probability 1: whatever bs and bs'
+are, including a new message. The cloak needs w fixed independently of u; this is the counterexample when it isn't. -/
+theorem knightian_cloak_needs_independence (keys : List F) (hn : 0 < keys.length) (bs bs' : List F) :
+    macForgeryProbability (keys.map (fun u => u + -u)) bs bs' (hornerFold 0 0 bs' + -(hornerFold 0 0 bs)) = 1 := by
+  unfold macForgeryProbability
+  have hall : ∀ k ∈ keys.map (fun u => u + -u),
+      macFits bs bs' (hornerFold 0 0 bs' + -(hornerFold 0 0 bs)) k = true := by
+    intro k hk
+    rcases List.mem_map.mp hk with ⟨u, _, rfl⟩
+    rw [SimpleField.add_neg]
+    unfold macFits
+    exact decide_eq_true (sf_add_sub_cancel _ _).symm
+  rw [List.filter_eq_self.mpr hall, List.length_map]
+  have hpos : (keys.length : Rat) ≠ 0 := by
+    have : (0 : Rat) < (keys.length : Rat) := by exact_mod_cast hn
+    exact Rat.ne_of_gt this
+  rw [Rat.div_def]
+  exact Rat.mul_inv_cancel _ hpos
 
 end
 end Irl
