@@ -99,6 +99,14 @@ public import Irl
 #print axioms Irl.interactive_eq_many_tries
 #print axioms Irl.mac_interactive_side_life
 #print axioms Irl.mac_randomized_interactive_side_life
+#print axioms Irl.padLists_length
+#print axioms Irl.count_flatMap
+#print axioms Irl.sum_comm
+#print axioms Irl.sum_shift
+#print axioms Irl.adaptive_tags_hide_key
+#print axioms Irl.try_fits_le
+#print axioms Irl.transcript_count
+#print axioms Irl.mac_transcript_side_life
 #print axioms Irl.sf_add_sub_cancel
 #print axioms Irl.knightian_cloak_needs_independence
 #print axioms Irl.amd_scale_root_bound

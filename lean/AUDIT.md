@@ -1674,3 +1674,117 @@ theorem mac_randomized_interactive_side_life (keys : List F) (hpw : PairwiseNeq 
 - **Reads as:** The coin-tossing forger is given as a finite list of (weight, deterministic interactive forger), one per outcome of its coins, weights at least 0 and summing to 1. The left side is the chance over coins and key together, written as the weighted sum of each outcome's chance over the key: that is where the coins being independent of the key enters. Each outcome is bounded by `mac_interactive_side_life`, and `weighted_sum_le` averages them.
 - **Does not say:** anything about coins that depend on the key (they would make the forger a different function of k, outside the model); coins with infinitely many outcomes (a finite mix only, which covers any forger with a bounded number of coin flips); what `mac_interactive_side_life` doesn't.
 - **Rests on:** `weighted_sum_le`, `mac_interactive_side_life`.
+
+## Irl/Transcript.lean
+
+Honest tags and tries together: conditional secrecy across honest tags, joined to the lifetime bound (the reading of 3 December on the coin-tossing forger, its first priority).
+
+### `Irl.padLists_length`
+
+```lean
+theorem padLists_length {α : Type} (pads : List α) (n : Nat) : (padLists pads n).length = pads.length ^ n := by
+```
+
+- **Claim:** There are |pads|^n lists of n pads.
+- **Reads as:** `padLists pads n` is every list of n pads, each drawn from `pads` on its own (the same as formal/targets' `OP011.padVectors`).
+- **Does not say:** anything about the pads' distribution: that each list is equally likely is the uniform draw, C18.
+- **Rests on:** core list lemmas, `sum_map_const`.
+
+### `Irl.count_flatMap`
+
+```lean
+theorem count_flatMap {α β γ : Type} (A : List α) (B : List β) (f : α → β → γ) (p : γ → Bool) :
+    ((A.flatMap (fun a => B.map (f a))).filter p).length = (A.map (fun a => (B.filter (fun b => p (f a b))).length)).sum := by
+```
+
+- **Claim:** Counting the filtered pairs of a product one first element at a time.
+- **Reads as:** A finite Fubini for counts: the elements of A × B (built by `flatMap`) that pass p number Σ_a |{b : p (f a b)}|.
+- **Does not say:** nothing beyond the count.
+- **Rests on:** core list lemmas.
+
+### `Irl.sum_comm`
+
+```lean
+theorem sum_comm {α β : Type} (A : List α) (B : List β) (f : α → β → Nat) :
+    (A.map (fun a => (B.map (fun b => f a b)).sum)).sum = (B.map (fun b => (A.map (fun a => f a b)).sum)).sum := by
+```
+
+- **Claim:** A double sum of naturals in either order is the same.
+- **Reads as:** Finite Fubini for sums over two lists.
+- **Does not say:** nothing beyond the sum.
+- **Rests on:** `sum_map_add`, `sum_map_const`.
+
+### `Irl.sum_shift`
+
+```lean
+theorem sum_shift (pads : List F) (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads) (h : F) (g : F → Nat) :
+    (pads.map (fun r => g (h + r))).sum = (pads.map g).sum := by
+```
+
+- **Claim:** Over a duplicate-free list holding every element of F, Σ_r g(h + r) = Σ_t g(t).
+- **Reads as:** Adding a known value h to a uniform pad gives a uniform value: the map r ↦ h + r permutes the pads. This is the one place the pads' completeness is used, and where an honest tag stops carrying information about k.
+- **Does not say:** anything when the pads are not all of F, or have duplicates.
+- **Rests on:** `pairwiseNeq_map_add`, `List.perm_ext_iff_of_nodup`, `List.Perm.sum_nat`.
+
+### `Irl.adaptive_tags_hide_key`
+
+```lean
+theorem adaptive_tags_hide_key (pads : List F) (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads)
+    (next : List F → List F) (k : F) (n : Nat) :
+    ∀ (seen tags : List F), tags.length = n →
+      ((padLists pads n).filter (fun rs => decide (adaptiveTags next k seen rs = seen ++ tags))).length = 1 := by
+```
+
+- **Claim:** With each statement chosen from the tags before it, for every key and every list of n tags, exactly one list of n pads gives those tags.
+- **Reads as:** IRL-011 with the statements chosen adaptively: `next seen` is the statement asked for after seeing `seen`. Exactly one pad list per (key, tags) means, with pads uniform, P(T = t | K = k) = 1/|pads|^n for every k, so P(K = k | T = t) = P(K = k): the reading's statement, in counts.
+- **Does not say:** anything about tries or refusals (a refusal does tell something about k; `transcript_count` counts it); pads reused, or not uniform.
+- **Rests on:** `count_flatMap`, `adaptiveTags_prefix`, `sum_map_ite`, `pads_one`.
+
+### `Irl.try_fits_le`
+
+```lean
+theorem try_fits_le (keys : List F) (hpw : PairwiseNeq keys) (a : List F × List F × F) (Lmax : Nat)
+    (hd : (a.1.length = a.2.1.length ∧ a.1 ≠ a.2.1) ∨ coeff a.2.1.reverse 0 ≠ coeff a.1.reverse 0 ∨ a.2.2 ≠ 0)
+    (hl : tryWeight a ≤ Lmax) :
+    (keys.filter (macFits a.1 a.2.1 a.2.2)).length ≤ Lmax := by
+```
+
+- **Claim:** A try that is a new forgery of at most Lmax blocks fits at most Lmax keys.
+- **Reads as:** The root bound for one try, in the form the count uses.
+- **Does not say:** what `mac_offset_root_bound` doesn't.
+- **Rests on:** `mac_offset_root_bound`, `pairwiseNeq_filter`.
+
+### `Irl.transcript_count`
+
+```lean
+theorem transcript_count (keys pads : List F) (hpw : PairwiseNeq keys) (hp : PairwiseNeq pads)
+    (hall : ∀ x : F, x ∈ pads) (forger : List F → List Bool → Move F) (Q Lmax : Nat)
+    (hmove : ∀ tags ans a, forger tags ans = .inr a →
+      ((a.1.length = a.2.1.length ∧ a.1 ≠ a.2.1) ∨ coeff a.2.1.reverse 0 ≠ coeff a.1.reverse 0 ∨ a.2.2 ≠ 0)
+        ∧ tryWeight a ≤ Lmax) (n : Nat) :
+    ∀ (tags : List F) (ans : List Bool), ans.length ≤ Q →
+      (keys.map (fun k => ((padLists pads n).filter (runAccepted forger k Q n tags ans)).length)).sum
+        ≤ pads.length ^ n * ((Q - ans.length) * Lmax) := by
+```
+
+- **Claim:** With honest statements and tries interleaved as the forger likes, the pairs (k, rs) under which some try is accepted number at most |pads|^n · (Q − failures so far) · Lmax.
+- **Reads as:** The forger is a function of the tags and refusals so far; each step either asks for an honest statement (its tag is hash_k(bs) plus the next pad) or sends a try, checked while fewer than Q have failed. By induction on the steps: an honest step re-indexes each key's pads by its tag (`sum_shift`) and swaps the sums (`sum_comm`), so the tag costs nothing; a try is charged the at most Lmax keys it fits (`try_fits_le`), and the run goes on with one more refusal.
+- **Does not say:** that the forger's try names the statement whose pad it moves, or that tries off the sender's grid are refused (both pad.js's, tested); observations other than tags and accepted or refused.
+- **Rests on:** `count_flatMap`, `padLists_length`, `sum_shift`, `sum_comm`, `sum_map_le`, `sum_map_mono`, `sum_map_ite`, `try_fits_le`.
+
+### `Irl.mac_transcript_side_life`
+
+```lean
+theorem mac_transcript_side_life (keys pads : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads) (forger : List F → List Bool → Move F) (Q Lmax n : Nat)
+    (hQ : Q ≤ 2 ^ 16)
+    (hmove : ∀ tags ans a, forger tags ans = .inr a →
+      ((a.1.length = a.2.1.length ∧ a.1 ≠ a.2.1) ∨ coeff a.2.1.reverse 0 ≠ coeff a.1.reverse 0 ∨ a.2.2 ≠ 0)
+        ∧ tryWeight a ≤ Lmax) :
+    transcriptProbability keys pads forger Q n ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** Honest tags and tries interleaved and adapted as the forger likes, any number of honest statements, at most Q ≤ 2^16 failures: some try is accepted with probability at most 2^16·Lmax/2^128.
+- **Reads as:** The probability is over the explicit joint space `jointSpace keys pads n`, every (key, pad list) pair once: the experiment itself, not a weighted expression. Independence of key and pads is in that space being a product. The bound is the same as with no honest tags (`mac_interactive_side_life`): the tags add nothing.
+- **Does not say:** coins of the forger's own (a coin-tossing forger is a mix of these, averaged as in `mac_randomized_interactive_side_life`); what `transcript_count` doesn't; that the cap is counted once across every session, device and restart (the code's).
+- **Rests on:** `transcript_count`, `padLists_length`, `count_flatMap`, `rat_div_le_div`, `rat_mul_div_mul_cancel`.
