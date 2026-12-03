@@ -24,4 +24,5 @@ public import Irl.Tries
 public import Irl.Knightian
 public import Irl.Interactive
 public import Irl.Transcript
+public import Irl.Compose
 public import Irl.AmdScale

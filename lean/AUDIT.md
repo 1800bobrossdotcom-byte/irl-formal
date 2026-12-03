@@ -1788,3 +1788,83 @@ theorem mac_transcript_side_life (keys pads : List F) (hpw : PairwiseNeq keys) (
 - **Reads as:** The probability is over the explicit joint space `jointSpace keys pads n`, every (key, pad list) pair once: the experiment itself, not a weighted expression. Independence of key and pads is in that space being a product. The bound is the same as with no honest tags (`mac_interactive_side_life`): the tags add nothing.
 - **Does not say:** coins of the forger's own (a coin-tossing forger is a mix of these, averaged as in `mac_randomized_interactive_side_life`); what `transcript_count` doesn't; that the cap is counted once across every session, device and restart (the code's).
 - **Rests on:** `transcript_count`, `padLists_length`, `count_flatMap`, `rat_div_le_div`, `rat_mul_div_mul_cancel`.
+
+## Irl/Compose.lean
+
+Known and unknown messages, composed: tries at positions the forger has seen and at positions it hasn't, with honest statements, in one experiment (the readings of 2 and 3 December).
+
+### `Irl.count_at`
+
+```lean
+theorem count_at {α : Type} (pads : List α) (q : α → Bool) (hq : (pads.filter q).length = 1) :
+    ∀ (m d : Nat), d < m → ((padLists pads m).filter (atIs q d)).length * pads.length = pads.length ^ m := by
+```
+
+- **Claim:** If exactly one pad passes q, the lists of m pads whose place d passes q number |pads|^(m−1), for d < m (as count · |pads| = |pads|^m).
+- **Reads as:** One place of a uniform pad list is uniform: the counting fact behind a try at a position the forger has never seen.
+- **Does not say:** anything when more or fewer than one pad passes q.
+- **Rests on:** `count_flatMap`, `sum_map_ite`, `sum_map_const`, `padLists_length`.
+
+### `Irl.count_at_none`
+
+```lean
+theorem count_at_none {α : Type} (pads : List α) (q : α → Bool) (m d : Nat) (hd : m ≤ d) :
+    ((padLists pads m).filter (atIs q d)).length = 0 := by
+```
+
+- **Claim:** Past the end of the lists (d ≥ m), no list's place d passes.
+- **Reads as:** A try at a position past the book's end is never accepted.
+- **Does not say:** nothing beyond the count.
+- **Rests on:** `padLists_mem_length`.
+
+### `Irl.seen_fits_le`
+
+```lean
+theorem seen_fits_le (keys : List F) (hpw : PairwiseNeq keys) (m bs' : List F) (tp t' : F) (Lmax : Nat)
+    (hd : (m.length = bs'.length ∧ m ≠ bs') ∨ coeff bs'.reverse 0 ≠ coeff m.reverse 0 ∨ t' + -tp ≠ 0)
+    (hl : max m.length bs'.length ≤ Lmax) :
+    (keys.filter (fun k => decide (hornerFold k 0 bs' + (tp + -(hornerFold k 0 m)) = t'))).length ≤ Lmax := by
+```
+
+- **Claim:** A try at a used position, new against that position's statement and tag, fits at most Lmax keys.
+- **Reads as:** With the position's pad r_p = t_p − hash_k(m_p), the check hash_k(m′) + r_p = t′ is hash_k(m′) = hash_k(m_p) + (t′ − t_p) (`pad_shift_inv`), and the root bound applies.
+- **Does not say:** what `mac_offset_root_bound` doesn't.
+- **Rests on:** `pad_shift_inv`, `mac_offset_root_bound`, `pairwiseNeq_filter`.
+
+### `Irl.mixed_count`
+
+```lean
+theorem mixed_count (keys pads : List F) (hpw : PairwiseNeq keys) (hp : PairwiseNeq pads)
+    (hall : ∀ x : F, x ∈ pads) (hkp : keys.length ≤ pads.length)
+    (forger : List (List F) → List F → List Bool → MixedMove F) (Q Lmax : Nat) (hL : 1 ≤ Lmax)
+    (hmove : ∀ stmts tags ans p bs' t', forger stmts tags ans = .inr (p, bs', t') → p < tags.length →
+      (((stmts.getD p []).length = bs'.length ∧ stmts.getD p [] ≠ bs')
+          ∨ coeff bs'.reverse 0 ≠ coeff (stmts.getD p []).reverse 0 ∨ t' + -(tags.getD p 0) ≠ 0)
+        ∧ max (stmts.getD p []).length bs'.length ≤ Lmax) (n : Nat) :
+    ∀ (m : Nat) (stmts : List (List F)) (tags : List F) (ans : List Bool), ans.length ≤ Q →
+      (keys.map (fun k => ((padLists pads m).filter (runMixed forger k Q n stmts tags ans)).length)).sum
+        ≤ pads.length ^ m * ((Q - ans.length) * Lmax) := by
+```
+
+- **Claim:** Honest statements and tries at seen or unseen positions, in any order and adapted as the forger likes: the pairs (k, rs) under which some try is accepted number at most |pads|^m · (Q − failures so far) · Lmax.
+- **Reads as:** By induction on the steps. A statement takes the next position's pad and is re-indexed by its tag (`sum_shift`, `sum_comm`). A try at a seen position is charged the at most Lmax keys it fits, for every pad list. A try at an unseen position is charged |pads|^(m−1) pad lists for each key (`count_at`), at most |pads|^m in all since there are no more keys than pads, and at most |pads|^m·Lmax since Lmax ≥ 1. The pad of an unseen position stays one variable of the space: a later statement there re-indexes the same pad, so a refused unknown try is charged once and never assumed to say nothing.
+- **Does not say:** tries off the sender's grid; positions whose pad the forger learned some other way; observations other than tags and refusals.
+- **Rests on:** `count_flatMap`, `padLists_length`, `sum_shift`, `sum_comm`, `sum_map_le`, `sum_map_mono`, `sum_map_add`, `sum_map_ite`, `seen_fits_le`, `count_at`, `count_at_none`, `filter_or_length_le`.
+
+### `Irl.mac_mixed_side_life`
+
+```lean
+theorem mac_mixed_side_life (keys pads : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (hp : PairwiseNeq pads) (hall : ∀ x : F, x ∈ pads) (hpsize : pads.length = 2 ^ 128)
+    (forger : List (List F) → List F → List Bool → MixedMove F) (Q Lmax n m : Nat) (hQ : Q ≤ 2 ^ 16) (hL : 1 ≤ Lmax)
+    (hmove : ∀ stmts tags ans p bs' t', forger stmts tags ans = .inr (p, bs', t') → p < tags.length →
+      (((stmts.getD p []).length = bs'.length ∧ stmts.getD p [] ≠ bs')
+          ∨ coeff bs'.reverse 0 ≠ coeff (stmts.getD p []).reverse 0 ∨ t' + -(tags.getD p 0) ≠ 0)
+        ∧ max (stmts.getD p []).length bs'.length ≤ Lmax) :
+    mixedProbability keys pads forger Q n m ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** Over GF(2^128) (2^128 keys, 2^128 pads), known and unknown tries mixed with honest statements as the forger likes, Q ≤ 2^16 failures: some try is accepted with probability at most 2^16·Lmax/2^128.
+- **Reads as:** The probability is over the explicit joint space of keys and pad lists (`jointSpace`). The same bound as for known tries alone: an unknown try costs at most what a known one does.
+- **Does not say:** what `mixed_count` doesn't; coins of the forger's own (a mix, as in `mac_randomized_interactive_side_life`); that the cap is counted once across every session, device and restart (the code's).
+- **Rests on:** `mixed_count`, `padLists_length`, `count_flatMap`, `rat_div_le_div`, `rat_mul_div_mul_cancel`.

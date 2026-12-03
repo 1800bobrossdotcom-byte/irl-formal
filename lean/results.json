@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-03T02:09:50.584Z",
-  "commit": "4b442b8b8e6891e3bdd09e385f1ac530089ada0f",
+  "at": "2026-12-03T11:02:57.229Z",
+  "commit": "97980887690b966b5056c576019dde449375f98a",
   "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
   "archiveSha256": "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d",
   "theorems": {
@@ -467,6 +467,31 @@
       "Classical.choice",
       "Quot.sound"
     ],
+    "Irl.count_at": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.count_at_none": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.seen_fits_le": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mixed_count": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Irl.mac_mixed_side_life": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
     "Irl.amd_scale_root_bound": [
       "propext",
       "Classical.choice",
@@ -484,41 +509,41 @@
     ]
   },
   "export": {
-    "declarations": 59041,
+    "declarations": 59074,
     "own": {
-      "declarations": 1117,
-      "theorems": 803,
-      "definitions": 308,
+      "declarations": 1150,
+      "theorems": 825,
+      "definitions": 319,
       "inductives": 6
     }
   },
   "kernels": {
     "leanchecker": {
       "ok": true,
-      "ms": 7974
+      "ms": 10978
     },
     "leanchecker-paranoid": {
       "ok": true,
-      "ms": 11043
+      "ms": 11149
     },
     "con-leche": {
       "ok": true,
-      "ms": 32482
+      "ms": 32922
     },
     "con-ron": {
       "ok": true,
-      "ms": 16700
+      "ms": 17400
     },
     "nanoda": {
       "ok": true,
-      "ms": 60738,
+      "ms": 70330,
       "refuses": [
         "a proof by native_decide"
       ]
     },
     "lean4lean": {
       "ok": true,
-      "ms": 108154
+      "ms": 117835
     }
   },
   "register": {

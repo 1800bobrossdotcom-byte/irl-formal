@@ -26,7 +26,7 @@ What the model is, and isn't. A try moves a seen tag under that statement's own 
 h_k(m') = h_k(m) + Δ, Δ the tag's change, which depends on k alone because the pad cancels. That the tags seen say nothing
 about k, so k is uniform given everything the forger saw, is IRL-011 (proved). Tries off the sender's grid are refused
 before any tag is checked (pad.js; docs/open-problems.md, IRL-010's second reading); tries at bytes the forger knows
-nothing of succeed with chance 1/2^128 whatever k is, argued in words, not here. Version 1 (a fresh k and pad for each
+nothing of succeed with chance 1/2^128 whatever k is: with the rest, in `mac_mixed_side_life` (Irl/Compose.lean). Version 1 (a fresh k and pad for each
 statement, 16 failed tries a key) is the same count key by key. Across keys, the chance of any success is at most the sum
 of the per-key bounds, by the union bound (`union_bound`, Irl/Interactive.lean), which needs no independence; what
 needs the key book's randomness and secrecy is each per-key bound, under everything the forger saw. The attacker here is classical: it sees answers

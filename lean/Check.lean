@@ -107,6 +107,11 @@ public import Irl
 #print axioms Irl.try_fits_le
 #print axioms Irl.transcript_count
 #print axioms Irl.mac_transcript_side_life
+#print axioms Irl.count_at
+#print axioms Irl.count_at_none
+#print axioms Irl.seen_fits_le
+#print axioms Irl.mixed_count
+#print axioms Irl.mac_mixed_side_life
 #print axioms Irl.sf_add_sub_cancel
 #print axioms Irl.knightian_cloak_needs_independence
 #print axioms Irl.amd_scale_root_bound

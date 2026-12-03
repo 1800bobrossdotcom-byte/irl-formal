@@ -21,11 +21,12 @@ statements say what we claim. None of the mathematics is new.
   life counted together (`lean/Irl/Tries.lean`), and the same bounds for a key of one uniform source plus anything at all
   (`lean/Irl/Knightian.lean`), and not when the other source sees it first; the interactive forger reduced to its
   all-refusal path, and averaged over its coins when it tosses them, and the union bound with no independence (`lean/Irl/Interactive.lean`); honest tags of statements chosen as the forger likes, interleaved with its tries, with the same bound over the
-  explicit joint space of keys and pads (`lean/Irl/Transcript.lean`); and version 2 recovery
+  explicit joint space of keys and pads (`lean/Irl/Transcript.lean`); tries at positions the forger has seen and at positions the
+  sender hasn't used yet, mixed with honest statements, with the same bound (`lean/Irl/Compose.lean`); and version 2 recovery
   sheets' scaled forgery, IRL-015 (`lean/Irl/AmdScale.lean`). The record of IRL's
   last run of all of it is `lean/results.json`, timestamped in Bitcoin with OpenTimestamps (`lean/results.json.ots`)
-  and served at https://irl.ing/formal/lean.json. Of the 59,041 declarations the checkers replay, 1,117 are IRL's own
-  (803 theorems, counting the lemmas Lean generates for them); the rest are Lean's core library.
+  and served at https://irl.ing/formal/lean.json. Of the 59,074 declarations the checkers replay, 1,150 are IRL's own
+  (825 theorems, counting the lemmas Lean generates for them); the rest are Lean's core library.
   [`lean/README.md`](lean/README.md) replays it by hand.
 - **`cosmos/`**: Lean 4.35.0 on Mathlib v4.35.0, apart from `lean/`. The horizon count (between 10^122 and 10^123
   nats), the contents' share of it (under 10^-17), the mass at the Planck density (inside a ball of radius 10^-14 m),
