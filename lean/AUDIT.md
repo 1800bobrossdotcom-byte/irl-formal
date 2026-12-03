@@ -1653,3 +1653,24 @@ theorem mac_interactive_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsiz
 - **Reads as:** `mac_side_life` for the all-refusal path, through `interactive_eq_many_tries`.
 - **Does not say:** what `interactive_eq_path` and `mac_side_life` don't; that the cap is counted once across every session, device and restart (the code's).
 - **Rests on:** `interactive_eq_many_tries`, `mac_side_life`.
+
+### `Irl.mac_randomized_interactive_side_life`
+
+```lean
+theorem mac_randomized_interactive_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (coins : List (Rat × (List Bool → List F × List F × F))) (Q Lmax : Nat) (hQ : Q ≤ 2 ^ 16)
+    (hw : ∀ c ∈ coins, 0 ≤ c.1) (hsum : (coins.map (fun c => c.1)).sum = 1)
+    (hdiff : ∀ c ∈ coins, ∀ i, i < Q →
+      ((c.2 (List.replicate i false)).1.length = (c.2 (List.replicate i false)).2.1.length
+        ∧ (c.2 (List.replicate i false)).1 ≠ (c.2 (List.replicate i false)).2.1)
+      ∨ coeff (c.2 (List.replicate i false)).2.1.reverse 0 ≠ coeff (c.2 (List.replicate i false)).1.reverse 0
+      ∨ (c.2 (List.replicate i false)).2.2 ≠ 0)
+    (hlen : ∀ c ∈ coins, ∀ i, i < Q → tryWeight (c.2 (List.replicate i false)) ≤ Lmax) :
+    (coins.map (fun c => c.1 * interactiveProbability keys c.2 Q)).sum
+      ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+```
+
+- **Claim:** A forger that sees each answer and also tosses coins, up to 2^16 tries of at most Lmax blocks: its chance of any try being accepted, averaged over its coins, is at most 2^16·Lmax/2^128.
+- **Reads as:** The coin-tossing forger is given as a finite list of (weight, deterministic interactive forger), one per outcome of its coins, weights at least 0 and summing to 1. The left side is the chance over coins and key together, written as the weighted sum of each outcome's chance over the key: that is where the coins being independent of the key enters. Each outcome is bounded by `mac_interactive_side_life`, and `weighted_sum_le` averages them.
+- **Does not say:** anything about coins that depend on the key (they would make the forger a different function of k, outside the model); coins with infinitely many outcomes (a finite mix only, which covers any forger with a bounded number of coin flips); what `mac_interactive_side_life` doesn't.
+- **Rests on:** `weighted_sum_le`, `mac_interactive_side_life`.

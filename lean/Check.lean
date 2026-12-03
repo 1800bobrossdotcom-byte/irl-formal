@@ -98,6 +98,7 @@ public import Irl
 #print axioms Irl.interactive_eq_path
 #print axioms Irl.interactive_eq_many_tries
 #print axioms Irl.mac_interactive_side_life
+#print axioms Irl.mac_randomized_interactive_side_life
 #print axioms Irl.sf_add_sub_cancel
 #print axioms Irl.knightian_cloak_needs_independence
 #print axioms Irl.amd_scale_root_bound

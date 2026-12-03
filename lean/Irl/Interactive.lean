@@ -14,6 +14,8 @@ false, so the history is false, false, …, and the try is the path's.
   interactive_eq_path        : for every key k, (some answer in the run is true) = (some path try fits k)
   mac_interactive_side_life  : any interactive forger, up to 2^16 tries of at most Lmax blocks: accepted at all with
                                probability at most 2^16·Lmax / 2^128
+  mac_randomized_interactive_side_life : the same for a forger that also tosses coins: any finite mix of interactive
+                               forgers, its coins independent of the key, averaged
 
 And the union bound, in counts and in chances, for events with no independence assumed:
 
@@ -21,8 +23,8 @@ And the union bound, in counts and in chances, for events with no independence a
   union_bound                : P(some event) ≤ Σ |{x : event i}| / |Ω|, whatever the events have to do with each other
 
 What the model is. The forger sees accepted or refused and nothing else from the checks: no timing, no different
-errors, no rolled-back state. Its own coins are fixed first (a coin-tossing forger is a mix of these, averaged as in
-`tetelestai_randomized_budget_free`). Tags of honest statements it also sees say nothing about k (IRL-011). The cap of
+errors, no rolled-back state. Its own coins are fixed first: a coin-tossing forger is a mix of these, and
+`mac_randomized_interactive_side_life` averages over the mix. Tags of honest statements it also sees say nothing about k (IRL-011). The cap of
 2^16 failures is what pad.js counts for a side; that it is counted once across every session, device and restart is the
 code's job (FAILURES_PER_SIDE, tested), not this file's.
 -/
@@ -131,6 +133,32 @@ theorem mac_interactive_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsiz
     interactiveProbability keys forger Q ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
   rw [interactive_eq_many_tries]
   exact mac_side_life keys hpw hsize (fun i => forger (List.replicate i false)) Q Lmax hQ hdiff hlen
+
+
+/-- **A side's whole life, a coin-tossing interactive forger.** A forger that tosses coins and sees each answer: fix its
+coins first and it is one of the deterministic interactive forgers in `coins`, the c-th with probability w_c (weights at
+least 0, summing to 1), the coins independent of the key. Each, along its own all-refusal path, makes up to Q ≤ 2^16
+new tries of at most Lmax blocks. Its chance of having any try accepted, the average over its coins, is at most
+2^16·Lmax / 2^128. -/
+theorem mac_randomized_interactive_side_life (keys : List F) (hpw : PairwiseNeq keys) (hsize : keys.length = 2 ^ 128)
+    (coins : List (Rat × (List Bool → List F × List F × F))) (Q Lmax : Nat) (hQ : Q ≤ 2 ^ 16)
+    (hw : ∀ c ∈ coins, 0 ≤ c.1) (hsum : (coins.map (fun c => c.1)).sum = 1)
+    (hdiff : ∀ c ∈ coins, ∀ i, i < Q →
+      ((c.2 (List.replicate i false)).1.length = (c.2 (List.replicate i false)).2.1.length
+        ∧ (c.2 (List.replicate i false)).1 ≠ (c.2 (List.replicate i false)).2.1)
+      ∨ coeff (c.2 (List.replicate i false)).2.1.reverse 0 ≠ coeff (c.2 (List.replicate i false)).1.reverse 0
+      ∨ (c.2 (List.replicate i false)).2.2 ≠ 0)
+    (hlen : ∀ c ∈ coins, ∀ i, i < Q → tryWeight (c.2 (List.replicate i false)) ≤ Lmax) :
+    (coins.map (fun c => c.1 * interactiveProbability keys c.2 Q)).sum
+      ≤ ((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat) := by
+  have h := weighted_sum_le (((2 ^ 16 * Lmax : Nat) : Rat) / ((2 ^ 128 : Nat) : Rat))
+    (coins.map (fun c => (c.1, interactiveProbability keys c.2 Q))) (by
+      intro x hx
+      rcases List.mem_map.mp hx with ⟨c, hc, rfl⟩
+      exact ⟨hw c hc, mac_interactive_side_life keys hpw hsize c.2 Q Lmax hQ (hdiff c hc) (hlen c hc)⟩)
+  simp only [List.map_map, Function.comp_def] at h
+  rw [hsum, Rat.one_mul] at h
+  exact h
 
 end
 end Irl
