@@ -10,12 +10,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read only: nothing here writes to the repository. Actions are pinned to commits, not tags.
+permissions:
+  contents: read
+
 jobs:
   lean:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Lean 4.35.0, checked against its pinned SHA-256
         run: |
           sudo apt-get install -y zstd bubblewrap
@@ -36,6 +40,9 @@ jobs:
           LEAN_PATH=.lake/build/lib/lean leanexport Irl > .lake/export.ndjson
           con-leche --verified .lake/export.ndjson
           con-ron --verified .lake/export.ndjson
+          # unpermitted_axiom_hard_error stays false: Lean's prelude declares sorryAx, and with it true nanoda refuses the
+          # whole environment for the declaration alone. As set, it errors only if a proof uses an axiom outside the
+          # three; verify.mjs axioms holds every named theorem to them as well.
           printf '{"export_file_path":"%s","use_stdin":false,"permitted_axioms":["propext","Classical.choice","Quot.sound"],"unpermitted_axiom_hard_error":false,"nat_extension":true,"string_extension":true}' "$PWD/.lake/export.ndjson" > nanoda.json
           nanoda_bin nanoda.json
           LEAN_ABORT_ON_PANIC=1 lean4lean --import .lake/export.ndjson
@@ -54,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Lean 4.35.0, checked against its pinned SHA-256
         run: |
           sudo apt-get install -y zstd
@@ -89,7 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: GNAT, gprbuild, and GNATprove 14.1.0-1 checked against its pinned SHA-256
         run: |
           sudo apt-get install -y gnat-13 gprbuild
